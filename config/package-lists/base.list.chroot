@@ -26,6 +26,11 @@ adwaita-icon-theme
 # --- Red, audio, energía ---
 network-manager
 network-manager-gnome
+wpasupplicant
+wireless-regdb
+rfkill
+pciutils
+usbutils
 pipewire-pulse
 wireplumber
 openssh-server

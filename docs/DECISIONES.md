@@ -53,6 +53,13 @@ Cada punto dice **qué se decidió**, **por qué**, y si fue **medido**, **leíd
 
 Ver `EDICION.md`. Lecciones: los subtítulos de más de ~12 caracteres se salían del cuadro a 720 px → se agrupa por largo y se escala el texto si hace falta. `zoompan` se aplica sobre la imagen ampliada 1,5× para reducir el temblor de los zooms lentos.
 
+## Lección — paquetes "recomendados" (MEDIDO en la notebook real)
+
+Con `--apt-recommends false` la ISO queda más liviana, pero `network-manager` trae **wpasupplicant** solo como
+*recomendado*: sin él, el Wi-Fi aparece como "no disponible" aunque el driver (rtw89, Realtek RTL8852BE) cargue bien.
+Se agregaron a mano `wpasupplicant`, `wireless-regdb`, `rfkill`, `pciutils` y `usbutils`. Al reconstruir: revisar
+los *Recommends* de cada paquete clave (red, audio, sonido, energía) o no desactivarlos.
+
 ## Web y control
 
 - **Sin dependencias** (http.server) y con soporte de `Range` para que el navegador pueda adelantar los videos.
