@@ -3,3 +3,5 @@ nvidia-driver
 nvidia-kernel-dkms
 nvidia-smi
 firmware-nvidia-gsp
+libcuda1
+libnvidia-ptxjitcompiler1
