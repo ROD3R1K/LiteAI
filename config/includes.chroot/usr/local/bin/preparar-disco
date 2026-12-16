@@ -1,37 +1,38 @@
 #!/bin/bash
-# LiteAI: usa el espacio "No asignado" del disco interno para Studio, los modelos y las descargas.
-# Crea UNA partición llamada LITEAI-DATOS en ese espacio libre. No toca Windows ni ninguna otra partición.
+# LiteAI: muda TODO lo que el sistema escribe (persistencia) del pendrive al disco interno.
+# - Crea UNA partición LITEAI-DATOS en el espacio "No asignado" (hecho antes con "Reducir volumen" en Windows).
+# - Copia ahí lo que ya tenías guardado en el pendrive.
+# - Cambia el menú de arranque del pendrive para que use esa partición.
+# El pendrive sigue haciendo falta para arrancar, pero ya no se escribe en él: todo va mucho más rápido.
+# No toca Windows ni ninguna otra partición. Para deshacerlo: docs/DESHACER.md
 # Uso:  curl -fsSL https://raw.githubusercontent.com/ROD3R1K/LiteAI/main/preparar-disco | sudo bash
-# Para deshacerlo: ver docs/DESHACER.md (se borra la partición desde Windows y se extiende C:).
 set -euo pipefail
 ETIQUETA="LITEAI-DATOS"
 MINIMO_GB=20
-DATOS=/mnt/datos
-USUARIO="${SUDO_USER:-user}"
-CASA=$(getent passwd "$USUARIO" | cut -d: -f6)
+NUEVO=/mnt/liteai-nuevo
+MEDIO=/run/live/medium
 
 [ "$(id -u)" = 0 ] || { echo "Ejecútalo con sudo."; exit 1; }
 preguntar() { local r; read -r -p "$1" r < /dev/tty; echo "$r"; }
+[ -d "$MEDIO" ] || { echo "Esto solo funciona arrancando LiteAI desde el pendrive."; exit 1; }
 
+# --- 1. Partición en el disco interno -------------------------------------------------------
 if [ -e "/dev/disk/by-label/$ETIQUETA" ]; then
-  echo "La partición $ETIQUETA ya existe: solo se configura el montaje."
   PART=$(readlink -f "/dev/disk/by-label/$ETIQUETA")
+  echo "La partición $ETIQUETA ya existe ($PART): se reutiliza."
 else
-  # Disco interno: el disco fijo que no contiene el sistema LiteAI (el pendrive)
-  MEDIO=$(findmnt -no SOURCE /run/live/medium 2>/dev/null | sed 's/[0-9]*$//; s/p$//' || true)
+  DISCO_MEDIO=$(lsblk -no PKNAME "$(findmnt -no SOURCE "$MEDIO")" 2>/dev/null | head -1)
   DISCO=""
   for d in $(lsblk -dnpo NAME,TYPE,RM | awk '$2=="disk" && $3=="0"{print $1}'); do
-    [ -n "$MEDIO" ] && [ "$d" = "$MEDIO" ] && continue
+    [ "$(basename "$d")" = "$DISCO_MEDIO" ] && continue
     DISCO=$d; break
   done
   [ -n "$DISCO" ] || { echo "No encontré el disco interno."; exit 1; }
 
-  # Espacio libre más grande del disco (en sectores)
   LIBRE=$(sfdisk -F "$DISCO" | awk '/^ *[0-9]+ +[0-9]+ +[0-9]+/{print $1, $3}' | sort -k2 -n | tail -1)
   INICIO=${LIBRE% *}; SECTORES=${LIBRE#* }
-  [ -n "$INICIO" ] || { echo "No hay espacio 'No asignado' en $DISCO. ¿Hiciste 'Reducir volumen' en Windows?"; exit 1; }
-  BYTES_SECTOR=$(blockdev --getss "$DISCO")
-  GB=$(( SECTORES * BYTES_SECTOR / 1024 / 1024 / 1024 ))
+  [ -n "$INICIO" ] || { echo "No hay espacio 'No asignado' en $DISCO. Hazlo primero en Windows (Reducir volumen)."; exit 1; }
+  GB=$(( SECTORES * $(blockdev --getss "$DISCO") / 1024 / 1024 / 1024 ))
   [ "$GB" -ge "$MINIMO_GB" ] || { echo "El espacio libre es de solo ${GB} GB (mínimo ${MINIMO_GB})."; exit 1; }
 
   echo
@@ -39,48 +40,48 @@ else
   echo "Particiones actuales (no se tocan):"
   lsblk -no NAME,SIZE,FSTYPE,LABEL "$DISCO" | sed 's/^/   /'
   echo
-  echo "Se creará la partición $ETIQUETA de ${GB} GB en el espacio libre y se formateará (ext4)."
+  echo "Se creará la partición $ETIQUETA de ${GB} GB en el espacio libre y se formateará."
   [ "$(preguntar 'Escribe SI para continuar: ')" = "SI" ] || { echo "Cancelado, no se tocó nada."; exit 1; }
 
   printf 'start=%s, size=%s, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="%s"\n' \
     "$INICIO" "$SECTORES" "$ETIQUETA" | sfdisk --append --no-reread --wipe never "$DISCO"
   partx -u "$DISCO" || true
-  udevadm settle
-  sleep 2
+  udevadm settle; sleep 2
   PART=$(readlink -f "/dev/disk/by-partlabel/$ETIQUETA")
   [ -b "$PART" ] || { echo "No apareció la partición nueva. Reinicia y vuelve a ejecutar esto."; exit 1; }
   command -v mkfs.ext4 >/dev/null || apt-get install -y e2fsprogs
-  mkfs.ext4 -F -L "$ETIQUETA" -m 1 "$PART"
+  mkfs.ext4 -F -q -L "$ETIQUETA" "$PART"
 fi
 
-# Montaje automático en cada arranque (si la partición no está, LiteAI arranca igual)
-mkdir -p "$DATOS"
-grep -q "LABEL=$ETIQUETA" /etc/fstab || \
-  echo "LABEL=$ETIQUETA $DATOS ext4 defaults,noatime,nofail,x-systemd.device-timeout=5 0 2" >> /etc/fstab
-systemctl daemon-reload
-mountpoint -q "$DATOS" || mount "$DATOS"
+# --- 2. Copiar lo que ya está guardado en el pendrive -------------------------------------------
+mkdir -p "$NUEVO"
+mountpoint -q "$NUEVO" || mount "$PART" "$NUEVO"
+VIEJO=$(findmnt -rno TARGET | grep '^/run/live/persistence/' | head -1 || true)
+if [ -f "$NUEVO/persistence.conf" ]; then
+  echo "La partición ya tiene un sistema guardado: no se copia de nuevo."
+elif [ -n "$VIEJO" ] && [ -d "$VIEJO/rw" ]; then
+  echo "Copiando lo guardado en el pendrive ($(du -sh "$VIEJO/rw" 2>/dev/null | cut -f1))... puede tardar unos minutos."
+  cp -a --preserve=all "$VIEJO/rw" "$NUEVO/rw"
+fi
+echo "/ union" > "$NUEVO/persistence.conf"
+sync
+umount "$NUEVO"
 
-# Carpetas pesadas al disco interno, con accesos directos desde donde los programas las buscan
-mkdir -p "$DATOS"/{IA,Studio,cache,tmp,ollama}
-chown -R "$USUARIO:$USUARIO" "$DATOS"/{IA,Studio,cache,tmp}
-chmod 1777 "$DATOS/tmp"; chmod 777 "$DATOS/ollama"
-mover() {  # mover <ruta> <destino>: si la carpeta ya existe la traslada, y deja un enlace
-  local ruta=$1 destino=$2
-  if [ -L "$ruta" ]; then return; fi
-  if [ -d "$ruta" ]; then cp -a "$ruta/." "$destino/" && rm -rf "$ruta"; fi
-  ln -s "$destino" "$ruta"
-}
-mover "$CASA/IA" "$DATOS/IA"
-mover "$CASA/Studio" "$DATOS/Studio"
-mover "$CASA/.cache" "$DATOS/cache"
-mkdir -p /usr/share/ollama
-mover /usr/share/ollama/.ollama "$DATOS/ollama"
-chown -h "$USUARIO:$USUARIO" "$CASA/IA" "$CASA/Studio" "$CASA/.cache"
-for f in "$CASA/.bashrc" "$CASA/.profile"; do
-  grep -q "TMPDIR=$DATOS/tmp" "$f" 2>/dev/null || echo "export TMPDIR=$DATOS/tmp" >> "$f"
-done
+# --- 3. Que el pendrive arranque usando la partición del disco interno ---------------------------
+mount -o remount,rw "$MEDIO"
+CAMBIADOS=0
+while IFS= read -r cfg; do
+  if grep -q 'boot=live' "$cfg" && ! grep -q "persistence-label=$ETIQUETA" "$cfg"; then
+    cp "$cfg" "$cfg.antes-de-liteai-datos"
+    sed -i "/boot=live/{/persistence-label=/!s/\bpersistence\b/persistence persistence-label=$ETIQUETA/}" "$cfg"
+    CAMBIADOS=$((CAMBIADOS + 1))
+  fi
+done < <(find "$MEDIO" -name '*.cfg' -not -name '*.antes-de-liteai-datos')
+sync
+mount -o remount,ro "$MEDIO" || true
+grep -rqs "persistence-label=$ETIQUETA" "$MEDIO" || { echo "No pude cambiar el menú de arranque del pendrive."; exit 1; }
 
 echo
-echo "Listo. $(df -h "$DATOS" | awk 'NR==2{print $4}') libres en $DATOS (disco interno)."
-echo "Studio, los modelos y las descargas se guardan ahí; el pendrive solo arranca el sistema."
-echo "Cierra esta terminal y abre una nueva antes de seguir."
+echo "Listo ($CAMBIADOS archivos de arranque actualizados)."
+echo "Reinicia (sudo reboot) arrancando desde el pendrive como siempre."
+echo "Desde ahora todo lo que guardes va al disco interno: el sistema va a andar mucho más rápido."

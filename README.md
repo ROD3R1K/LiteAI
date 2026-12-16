@@ -52,7 +52,8 @@ los modelos en el disco interno, sin tocar Windows:
 1. En Windows: Administración de discos → clic derecho en C: → **Reducir volumen** → unos 58000 MB.
 2. En LiteAI, en la terminal:
    `curl -fsSL https://raw.githubusercontent.com/ROD3R1K/LiteAI/main/preparar-disco | sudo bash`
-   Crea la partición **LITEAI-DATOS** en ese espacio y manda ahí Studio, los modelos y las descargas.
+   Crea la partición **LITEAI-DATOS** en ese espacio y muda ahí todo lo que el sistema guarda (la persistencia):
+   el pendrive solo arranca y todo lo demás va al disco interno, mucho más rápido.
 
 Para deshacerlo y devolverle el espacio a Windows: [`docs/DESHACER.md`](docs/DESHACER.md).
 

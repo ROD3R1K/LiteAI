@@ -1,7 +1,8 @@
 # Cómo dejar la notebook como estaba
 
 LiteAI no cambia cómo arranca la notebook: sin el pendrive, arranca Windows como siempre.
-Lo único que se cambia en el disco interno es la partición **LITEAI-DATOS** (creada con `preparar-disco`).
+Lo único que se cambia en el disco interno es la partición **LITEAI-DATOS** (creada con `preparar-disco`), donde
+LiteAI guarda todo lo que escribe. El pendrive solo pone en marcha el sistema.
 
 ## Devolverle el espacio a Windows (2 minutos)
 
@@ -11,6 +12,16 @@ Lo único que se cambia en el disco interno es la partición **LITEAI-DATOS** (c
 3. Clic derecho en **Windows (C:)** → **Extender volumen** → Siguiente → Siguiente → **Finalizar**.
 
 C: vuelve a tener el mismo tamaño que antes. Funciona porque el espacio estaba justo a continuación de C:.
+
+## Que el pendrive vuelva a funcionar solo (opcional)
+
+Después de borrar LITEAI-DATOS, el pendrive arranca igual, pero sin guardar nada entre arranques. Para que vuelva a
+usar su propia persistencia (la que tenía antes de `preparar-disco`), en Windows:
+
+1. Abre el pendrive (unidad **LITEAI**) → carpeta `boot\grub` → abre `grub.cfg` con el Bloc de notas.
+2. Borra el texto ` persistence-label=LITEAI-DATOS` (con el espacio de adelante) y guarda.
+
+(También quedó una copia del archivo original: `grub.cfg.antes-de-liteai-datos`.)
 
 ## Lo demás
 
