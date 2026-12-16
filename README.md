@@ -44,7 +44,19 @@ Sistema basado en **Debian 13** que arranca desde un pendrive, **no toca tu Wind
 3. Conéctate al Wi-Fi: ícono de red en la barra (o `nmtui` en modo servidor).
 4. Usuario `user`, contraseña `live`.
 
-### E. Instalar y arrancar Studio
+### E. (Recomendado) Usar el disco interno para los datos
+
+Los pendrives comunes escriben muy lento (el de prueba, ~3 MB/s), y Studio escribe mucho. Conviene guardar Studio y
+los modelos en el disco interno, sin tocar Windows:
+
+1. En Windows: Administración de discos → clic derecho en C: → **Reducir volumen** → unos 58000 MB.
+2. En LiteAI, en la terminal:
+   `curl -fsSL https://raw.githubusercontent.com/ROD3R1K/LiteAI/main/preparar-disco | sudo bash`
+   Crea la partición **LITEAI-DATOS** en ese espacio y manda ahí Studio, los modelos y las descargas.
+
+Para deshacerlo y devolverle el espacio a Windows: [`docs/DESHACER.md`](docs/DESHACER.md).
+
+### F. Instalar y arrancar Studio
 
 1. Abre una terminal y escribe `instalar-studio`. Instala ComfyUI, baja los modelos (~13 GB), Ollama con Gemma 4, las voces y (si dices que sí) el paquete inicial de LoRAs (~1,4 GB). Tarda según tu internet; si se corta, vuelve a ejecutarlo y sigue donde quedó.
 2. Escribe `studio` (o usa el botón de la barra). Empieza a crear series solo y no para.
