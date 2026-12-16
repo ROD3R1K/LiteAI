@@ -14,5 +14,5 @@ lb config noauto \
   --memtest none \
   --iso-application "LiteAI" \
   --iso-volume "LITEAI" \
-  --bootappend-live "boot=live components persistence username=user hostname=liteai locales=es_AR.UTF-8 keyboard-layouts=latam timezone=America/Argentina/Buenos_Aires quiet" \
+  --bootappend-live "boot=live components persistence modprobe.blacklist=nouveau nouveau.modeset=0 username=user hostname=liteai locales=es_AR.UTF-8 keyboard-layouts=latam timezone=America/Argentina/Buenos_Aires quiet" \
   "${@}"

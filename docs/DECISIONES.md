@@ -66,3 +66,8 @@ los *Recommends* de cada paquete clave (red, audio, sonido, energía) o no desac
 - **Órdenes como archivos** en una carpeta: simple, atómico y sobrevive a reinicios.
 - La cancelación se revisa entre pasos y durante la espera de ComfyUI (que se interrumpe con `/interrupt`).
 - **Lección**: una clase CSS compartida (`.mini`) hizo que los botones se vieran como miniaturas; se separaron los nombres (`.minia`).
+
+## nouveau se adelanta al driver NVIDIA (HP Victus, RTX 3050)
+En el hardware real, el initrd del live carga `nouveau` antes que `nvidia-current`, que entonces no puede tomar la GPU
+("GPU is already bound to nouveau"). Solución: `modprobe.blacklist=nouveau nouveau.modeset=0` en la línea de arranque
+(auto/config). Ojo: en Debian el módulo se llama `nvidia-current`, así que `modprobe nvidia` dice "not found" aunque esté.
