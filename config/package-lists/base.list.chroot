@@ -55,6 +55,7 @@ htop
 nano
 unzip
 ffmpeg
+zstd
 
 # --- Firmware común en notebooks ---
 firmware-linux-nonfree
