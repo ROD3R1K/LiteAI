@@ -1,0 +1,5 @@
+# Driver propietario de NVIDIA (RTX 3050) para CUDA
+nvidia-driver
+nvidia-kernel-dkms
+nvidia-smi
+firmware-nvidia-gsp

@@ -1,0 +1,3 @@
+#!/bin/bash
+# Biblioteca de estilos y LoRAs de Studio. Ver: studio-loras ayuda
+exec python3 /opt/studio/loras.py "$@"

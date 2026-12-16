@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LiteAI Studio</title>
+<style>
+  :root { --bg:#0b0b0f; --panel:#16161d; --panel2:#1d1d26; --line:#26262f; --txt:#ececf1; --dim:#9a9aa8; --acc:#e50914; --ok:#2ecc71; --am:#f5c518; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--txt); font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding-bottom:40px; }
+  button { font:inherit; }
+  header { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:14px; padding:14px 4vw 10px;
+           background:linear-gradient(#0b0b0f 70%, transparent); }
+  .logo { font-weight:900; letter-spacing:.5px; font-size:22px; color:var(--acc); }
+  .logo span { color:var(--txt); font-weight:600; }
+  /* panel "Ahora" */
+  .ahora { margin:4px 4vw 22px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; display:flex; gap:14px; }
+  .ahora .vista { width:74px; height:131px; border-radius:8px; background:#000 center/cover; flex:none; }
+  .ahora .cuerpo { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+  .ahora .tit { font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ahora .eta { font-size:13px; color:var(--dim); }
+  .ahora .eta b { color:var(--txt); }
+  .barra-g { height:8px; background:var(--line); border-radius:4px; overflow:hidden; }
+  .barra-g i { display:block; height:100%; background:var(--acc); transition:width .6s; }
+  .barra-p { height:3px; background:var(--line); border-radius:2px; overflow:hidden; }
+  .barra-p i { display:block; height:100%; background:var(--am); transition:width .4s; }
+  .controles { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  .pulso { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--ok); margin-right:6px; animation:p 1.4s infinite; }
+  .pulso.off { background:var(--dim); animation:none; }
+  @keyframes p { 50% { opacity:.3; } }
+  .cola { font-size:12px; color:var(--dim); }
+  .hero { position:relative; margin:0 4vw 26px; border-radius:14px; overflow:hidden; display:flex; min-height:280px;
+          background:var(--panel); cursor:pointer; }
+  .hero img { width:190px; object-fit:cover; flex:none; }
+  .hero .info { padding:22px; display:flex; flex-direction:column; gap:10px; justify-content:center; }
+  .hero h1 { font-size:27px; line-height:1.1; }
+  .tag { display:inline-block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--dim);
+         border:1px solid var(--line); border-radius:4px; padding:2px 7px; margin:0 6px 4px 0; }
+  .tag.nuevo { color:#fff; background:var(--acc); border-color:var(--acc); }
+  .tag.estilo { color:var(--am); border-color:#5a4a10; }
+  h2 { font-size:17px; margin:0 4vw 10px; }
+  .fila { display:flex; gap:10px; overflow-x:auto; padding:0 4vw 22px; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .fila::-webkit-scrollbar { display:none; }
+  .poster { flex:none; width:138px; scroll-snap-align:start; cursor:pointer; position:relative; transition:transform .15s; }
+  .poster:hover { transform:scale(1.04); }
+  .poster .img { width:138px; height:207px; border-radius:8px; background:var(--panel) center/cover; display:flex; align-items:flex-end; }
+  .poster .img.sin { align-items:center; justify-content:center; color:var(--dim); font-size:12px; text-align:center; padding:8px; }
+  .poster .t { font-size:13px; margin-top:6px; line-height:1.2; }
+  .poster .p { font-size:11px; color:var(--dim); }
+  .barra { height:3px; background:var(--line); border-radius:2px; margin-top:4px; overflow:hidden; }
+  .barra i { display:block; height:100%; background:var(--acc); }
+  .vacio { margin:40px 4vw; text-align:center; color:var(--dim); }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.82); z-index:10; display:none; overflow-y:auto; padding:4vh 3vw; }
+  .modal.on { display:block; }
+  .caja { max-width:760px; margin:0 auto; background:var(--panel); border-radius:14px; overflow:hidden; position:relative; }
+  .cerrar { position:absolute; top:10px; right:12px; width:34px; height:34px; border-radius:50%; border:0; background:#000a;
+            color:#fff; font-size:18px; cursor:pointer; z-index:2; }
+  .cab { display:flex; gap:18px; padding:20px; }
+  .cab img { width:150px; border-radius:8px; flex:none; align-self:flex-start; }
+  .cab h1 { font-size:24px; margin-bottom:8px; line-height:1.15; padding-right:30px; }
+  .cab p { color:#cfcfd8; font-size:14px; }
+  .chips { margin:8px 0; color:var(--dim); font-size:13px; }
+  .votos { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .btn { border:1px solid var(--line); background:#22222b; color:var(--txt); padding:7px 13px; border-radius:999px;
+         cursor:pointer; font-size:13px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover { border-color:#444; }
+  .btn.on { background:#fff; color:#000; border-color:#fff; }
+  .btn.rojo { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .btn.peligro { color:#ff8a8a; }
+  .btn.mini { padding:4px 10px; font-size:12px; }
+  .caps { border-top:1px solid var(--line); }
+  .cap { display:flex; gap:14px; padding:14px 20px; border-bottom:1px solid var(--line); align-items:flex-start; }
+  .cap .n { font-size:22px; color:var(--dim); width:22px; text-align:center; flex:none; padding-top:40px; }
+  .cap .minia { width:66px; height:116px; border-radius:6px; background:#000 center/cover; flex:none; cursor:pointer; position:relative; }
+  .cap .minia.off { cursor:default; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--dim); text-align:center; padding:4px; }
+  .cap .minia:not(.off)::after { content:"▶"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+            font-size:22px; color:#fff; text-shadow:0 0 8px #000; }
+  .cap .d { flex:1; min-width:0; }
+  .cap h3 { font-size:15px; margin-bottom:3px; }
+  .cap p { font-size:13px; color:#bdbdc8; }
+  .meta { font-size:12px; color:var(--dim); margin-top:6px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .tomas { display:none; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:8px; margin-top:10px; }
+  .tomas.on { display:grid; }
+  .toma { position:relative; border-radius:6px; overflow:hidden; background:#000; cursor:pointer; border:2px solid transparent; }
+  .toma.sel { border-color:var(--am); }
+  .toma .im { aspect-ratio:9/16; background:#000 center/cover; }
+  .toma .nota { position:absolute; top:4px; left:4px; font-size:11px; font-weight:700; padding:1px 6px; border-radius:4px; background:#000b; }
+  .toma .nota.baja { color:#ff8a8a; }
+  .toma .tx { font-size:11px; padding:4px 5px; color:#cfcfd8; line-height:1.25; max-height:44px; overflow:hidden; }
+  .toma .ck { position:absolute; top:4px; right:4px; width:20px; height:20px; border-radius:50%; background:#000b; border:2px solid #fff;
+              display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .toma.sel .ck { background:var(--am); border-color:var(--am); color:#000; }
+  .acciones-tomas { display:none; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .acciones-tomas.on { display:flex; }
+  .reproductor { position:fixed; inset:0; background:#000; z-index:20; display:none; align-items:center; justify-content:center; }
+  .reproductor.on { display:flex; }
+  .reproductor video { max-height:100vh; max-width:100vw; aspect-ratio:9/16; background:#000; }
+  .aviso { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#fff; color:#000; padding:10px 16px; border-radius:999px;
+           font-size:14px; z-index:30; opacity:0; transition:opacity .3s; pointer-events:none; }
+  .aviso.on { opacity:1; }
+  @media (max-width:600px) {
+    .hero { flex-direction:column; min-height:0; }
+    .hero img { width:100%; height:240px; object-position:top; }
+    .hero h1 { font-size:22px; }
+    .cab { flex-direction:column; }
+    .cab img { width:120px; }
+  }
+</style>
+</head>
+<body>
+<header><div class="logo">LiteAI <span>Studio</span></div></header>
+<section id="ahora"></section>
+<main id="app"></main>
+
+<div class="modal" id="modal"><div class="caja" id="caja"></div></div>
+<div class="reproductor" id="repro">
+  <button class="cerrar" onclick="cerrarVideo()">✕</button>
+  <video id="video" controls playsinline></video>
+</div>
+<div class="aviso" id="aviso"></div>
+
+<script>
+let datos = { series: [], progreso: {}, cola: [] }, abierta = null, tomasAbiertas = {}, seleccion = {};
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ESTADOS = { pendiente: "En cola", guion: "Grabando voces", voces: "Dibujando escenas", escenas: "Animando", video: "Editando" };
+const TIPOS = { regenerar_capitulo: "rehacer capítulo", rehacer_tomas: "rehacer tomas", reeditar: "reeditar",
+                portada: "nueva portada", continuar: "continuar", cancelar: "cancelar", descartar_serie: "descartar serie" };
+
+function aviso(t) { const a = $("aviso"); a.textContent = t; a.classList.add("on"); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove("on"), 2600); }
+function tiempo(seg) {
+  if (seg == null) return "calculando…";
+  const h = Math.floor(seg / 3600), m = Math.round((seg % 3600) / 60);
+  return h ? `${h} h ${m} min` : `${m} min`;
+}
+
+async function cargar() {
+  try { datos = await (await fetch("/api/estado")).json(); }
+  catch (e) { $("ahora").innerHTML = `<div class="ahora"><div class="cuerpo"><div class="tit">Sin conexión con Studio</div></div></div>`; return; }
+  pintarAhora();
+  pintar();
+  if (abierta) abrir(abierta, true);
+}
+
+function pintarAhora() {
+  const p = datos.progreso || {};
+  const cola = datos.cola.filter((o) => !["cancelar", "descartar_serie"].includes(o.tipo));
+  const colaTxt = cola.length ? `<div class="cola">En cola: ${cola.map((o) => `${TIPOS[o.tipo] || o.tipo}${o.numero ? " cap. " + o.numero : ""}`).join(" · ")}</div>` : "";
+  const pausa = `<button class="btn mini" onclick="pausar(${!datos.pausado})">${datos.pausado ? "▶ Reanudar" : "⏸ Pausar"}</button>`;
+  if (!p.activo) {
+    $("ahora").innerHTML = `<div class="ahora"><div class="cuerpo">
+      <div class="tit"><span class="pulso off"></span>${esc(p.trabajo || "Esperando")}</div>
+      <div class="eta">${datos.pausado ? "En pausa" : "Studio arranca el próximo trabajo en cuanto termina el anterior."}</div>
+      ${colaTxt}<div class="controles">${pausa}</div></div></div>`;
+    return;
+  }
+  const paso = p.paso && p.paso[1] ? (p.paso[0] / p.paso[1]) * 100 : 0;
+  $("ahora").innerHTML = `<div class="ahora">
+    <div class="vista" style="${p.vista ? `background-image:url('${p.vista}')` : ""}"></div>
+    <div class="cuerpo">
+      <div class="tit"><span class="pulso ${datos.pausado ? "off" : ""}"></span>${esc(p.trabajo)}</div>
+      <div class="eta"><b>${esc(p.nombre_etapa || "")}</b> ${esc(p.detalle || "")}${datos.pausado ? " · <b>en pausa</b>" : ""}</div>
+      <div class="barra-g"><i style="width:${p.porcentaje || 0}%"></i></div>
+      <div class="barra-p"><i style="width:${paso}%"></i></div>
+      <div class="eta">${Math.floor(p.porcentaje || 0)}% · faltan ${tiempo(p.restante)}${p.paso && p.paso[1] ? ` · paso ${p.paso[0]}/${p.paso[1]}` : ""}</div>
+      ${colaTxt}
+      <div class="controles">${pausa}
+        <button class="btn mini peligro" onclick="cancelar()">✕ Cancelar</button>
+        ${p.carpeta ? `<button class="btn mini peligro" onclick="descartar('${p.carpeta}')">🗑 Descartar serie</button>` : ""}
+      </div>
+    </div></div>`;
+}
+
+function listos(s) { return s.capitulos.filter((c) => c.estado === "listo"); }
+
+function tarjeta(s) {
+  const hechos = listos(s).length, total = s.capitulos.length;
+  const img = s.portada ? `<div class="img" style="background-image:url('${s.portada}')"></div>`
+                        : `<div class="img sin">${esc(s.titulo)}<br>(creando portada)</div>`;
+  return `<div class="poster" onclick="abrir('${s.carpeta}')">${img}
+    <div class="t">${esc(s.titulo)}</div>
+    <div class="p">${esc(s.estilo)} · ${hechos}/${total}${s.valor > 0 ? " · 👍" : s.valor < 0 ? " · 👎" : ""}</div>
+    <div class="barra"><i style="width:${(hechos / total) * 100}%"></i></div></div>`;
+}
+
+function fila(titulo, lista) {
+  return lista.length ? `<h2>${titulo}</h2><div class="fila">${lista.map(tarjeta).join("")}</div>` : "";
+}
+
+function pintar() {
+  const ss = [...datos.series].sort((a, b) => b.creada - a.creada);
+  if (!ss.length) {
+    $("app").innerHTML = `<div class="vacio"><h2>Todavía no hay series</h2><p>Studio está inventando la primera.
+      Los capítulos aparecen acá apenas estén listos.</p></div>`;
+    return;
+  }
+  const vivas = ss.filter((s) => !s.descartada);
+  const destacada = vivas.find((s) => listos(s).length) || vivas[0] || ss[0];
+  const sinVer = vivas.filter((s) => s.valor === 0 && listos(s).length);
+  const estilos = [...new Set(vivas.map((s) => s.estilo))];
+  $("app").innerHTML = `
+    <div class="hero" onclick="abrir('${destacada.carpeta}')">
+      ${destacada.portada ? `<img src="${destacada.portada}" alt="">` : ""}
+      <div class="info">
+        <div><span class="tag nuevo">Nuevo</span><span class="tag estilo">${esc(destacada.estilo)}</span><span class="tag">${esc(destacada.genero)}</span></div>
+        <h1>${esc(destacada.titulo)}</h1>
+        <p>${esc(destacada.sinopsis)}</p>
+        <div><span class="btn rojo">▶ Ver capítulos</span></div>
+      </div>
+    </div>
+    ${fila("Para revisar", sinVer)}
+    ${fila("En producción", vivas.filter((s) => !s.terminada))}
+    ${fila("Te gustaron", vivas.filter((s) => s.valor > 0))}
+    ${estilos.length > 1 ? estilos.map((e) => fila(e, vivas.filter((s) => s.estilo === e))).join("") : fila("Todas las series", vivas)}
+    ${fila("Descartadas", ss.filter((s) => s.descartada || s.valor < 0))}`;
+}
+
+function abrir(carpeta, refresco) {
+  const s = datos.series.find((x) => x.carpeta === carpeta);
+  if (!s) return;
+  abierta = carpeta;
+  const p = datos.progreso || {};
+  const caps = s.capitulos.map((c) => {
+    const listo = c.estado === "listo";
+    const enCurso = p.activo && p.carpeta === s.carpeta && p.numero === c.numero;
+    const clave = `${s.carpeta}/${c.numero}`;
+    const estado = enCurso ? `${Math.floor(p.porcentaje || 0)}%<br>${esc(p.nombre_etapa || "")}` : esc(ESTADOS[c.estado] || "");
+    const interrumpido = !listo && !enCurso && c.estado !== "pendiente" && c.version > 0;
+    return `<div class="cap">
+      <div class="n">${c.numero}</div>
+      <div class="minia ${listo ? "" : "off"}" ${listo ? `style="background-image:url('${c.miniatura}')" onclick="verVideo('${c.video}')"` : ""}>${listo ? "" : estado}</div>
+      <div class="d">
+        <h3>${esc(c.titulo)}</h3>
+        <p>${esc(c.descripcion)}</p>
+        <div class="meta">
+          ${c.duracion ? `<span>${Math.round(c.duracion)} s</span>` : ""}
+          ${c.calidad ? `<span>Calidad ${c.calidad}/10</span>` : ""}
+          ${c.minutos ? `<span>${c.minutos} min</span>` : ""}
+        </div>
+        <div class="meta">
+          ${listo ? `<a class="btn mini" href="${c.video}" download>⬇ Descargar</a>
+          <button class="btn mini ${c.publicado ? "on" : ""}" onclick="publicar('${s.carpeta}',${c.numero},${!c.publicado})">${c.publicado ? "✓ Publicado" : "Marcar publicado"}</button>
+          <button class="btn mini" onclick="verTomas('${s.carpeta}',${c.numero})">🎬 Tomas</button>
+          <button class="btn mini" onclick="orden('reeditar','${s.carpeta}',${c.numero})">✂️ Reeditar</button>
+          <button class="btn mini" onclick="rehacer('${s.carpeta}',${c.numero})">↻ Rehacer</button>` : ""}
+          ${interrumpido ? `<button class="btn mini" onclick="orden('continuar','${s.carpeta}',${c.numero})">▶ Continuar</button>` : ""}
+        </div>
+        <div class="tomas ${tomasAbiertas[clave] ? "on" : ""}" id="tomas-${clave}"></div>
+        <div class="acciones-tomas ${tomasAbiertas[clave] ? "on" : ""}" id="acc-${clave}">
+          <button class="btn mini" onclick="rehacerTomas('${s.carpeta}',${c.numero},false)">↻ Rehacer video de las elegidas</button>
+          <button class="btn mini" onclick="rehacerTomas('${s.carpeta}',${c.numero},true)">↻ Rehacer imagen y video</button>
+        </div>
+      </div></div>`;
+  }).join("");
+  const extras = s.extras && s.extras.length ? ` + ${s.extras.map(esc).join(", ")}` : "";
+  const scroll = $("modal").scrollTop;
+  $("caja").innerHTML = `
+    <button class="cerrar" onclick="cerrar()">✕</button>
+    <div class="cab">
+      ${s.portada ? `<img src="${s.portada}?r=${Math.floor(Date.now() / 60000)}" alt="">` : ""}
+      <div>
+        <h1>${esc(s.titulo)}</h1>
+        <div class="chips"><span class="tag estilo">${esc(s.estilo)}${extras}</span> ${esc(s.genero)} · ${esc(s.personajes.join(", "))}</div>
+        <p>${esc(s.sinopsis)}</p>
+        <div class="votos">
+          <button class="btn ${s.valor > 0 ? "on" : ""}" onclick="valorar('${s.carpeta}',${s.valor > 0 ? 0 : 1})">👍 Me gusta</button>
+          <button class="btn ${s.valor < 0 ? "on" : ""}" onclick="valorar('${s.carpeta}',${s.valor < 0 ? 0 : -1})">👎 No me gusta</button>
+          <button class="btn" onclick="orden('portada','${s.carpeta}')">🖼 Nueva portada</button>
+          ${s.descartada ? "" : `<button class="btn peligro" onclick="descartar('${s.carpeta}')">🗑 Descartar</button>`}
+        </div>
+      </div>
+    </div>
+    <div class="caps">${caps}</div>`;
+  for (const clave in tomasAbiertas) if (tomasAbiertas[clave] && clave.startsWith(s.carpeta + "/")) pintarTomas(clave);
+  if (!refresco) $("modal").classList.add("on"); else $("modal").scrollTop = scroll;
+}
+
+async function verTomas(carpeta, numero) {
+  const clave = `${carpeta}/${numero}`;
+  tomasAbiertas[clave] = !tomasAbiertas[clave];
+  if (tomasAbiertas[clave]) tomasAbiertas[clave] = await (await fetch(`/api/tomas?carpeta=${encodeURIComponent(carpeta)}&numero=${numero}`)).json();
+  seleccion[clave] = seleccion[clave] || new Set();
+  abrir(carpeta, true);
+}
+
+function pintarTomas(clave) {
+  const cont = document.getElementById("tomas-" + clave);
+  if (!cont || !Array.isArray(tomasAbiertas[clave])) return;
+  const sel = seleccion[clave] || new Set();
+  cont.innerHTML = tomasAbiertas[clave].map((t) => `
+    <div class="toma ${sel.has(t.i) ? "sel" : ""}" onclick="elegir('${clave}',${t.i})" title="${esc(t.problemas || t.accion)}">
+      <div class="im" style="${t.imagen ? `background-image:url('${t.imagen}')` : ""}"></div>
+      ${t.nota != null ? `<div class="nota ${t.nota < 6 ? "baja" : ""}">${t.nota}/10</div>` : ""}
+      <div class="ck">${sel.has(t.i) ? "✓" : ""}</div>
+      <div class="tx">${t.i + 1}. ${esc(t.dialogo || "(reacción)")}${t.efecto && t.efecto !== "ninguno" ? " ✨" : ""}</div>
+    </div>`).join("");
+}
+
+function elegir(clave, i) {
+  const sel = seleccion[clave] || (seleccion[clave] = new Set());
+  sel.has(i) ? sel.delete(i) : sel.add(i);
+  pintarTomas(clave);
+}
+
+async function rehacerTomas(carpeta, numero, imagen) {
+  const sel = [...(seleccion[`${carpeta}/${numero}`] || [])];
+  if (!sel.length) return aviso("Toca primero las tomas que quieres rehacer");
+  await post("/api/orden", { tipo: "rehacer_tomas", carpeta, numero, tomas: sel, imagen });
+  seleccion[`${carpeta}/${numero}`] = new Set();
+  aviso(`${sel.length} toma(s) en cola para rehacer`);
+}
+
+function rehacer(carpeta, numero) {
+  if (confirm("¿Rehacer este capítulo desde cero, con guion nuevo? El actual se reemplaza cuando el nuevo esté listo."))
+    orden("regenerar_capitulo", carpeta, numero);
+}
+
+function cerrar() { abierta = null; $("modal").classList.remove("on"); }
+$("modal").addEventListener("click", (e) => { if (e.target.id === "modal") cerrar(); });
+
+function verVideo(url) { const v = $("video"); v.src = url; $("repro").classList.add("on"); v.play().catch(() => {}); }
+function cerrarVideo() { const v = $("video"); v.pause(); v.removeAttribute("src"); v.load(); $("repro").classList.remove("on"); }
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { cerrarVideo(); cerrar(); } });
+
+async function post(url, cuerpo) {
+  await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+  await cargar();
+}
+const valorar = (carpeta, valor) => post("/api/valorar", { carpeta, valor });
+const publicar = (carpeta, numero, valor) => post("/api/publicado", { carpeta, numero, valor });
+const pausar = (valor) => post("/api/pausa", { valor }).then(() => aviso(valor ? "Pausa al terminar el paso actual" : "Reanudado"));
+async function orden(tipo, carpeta, numero) {
+  await post("/api/orden", { tipo, carpeta, numero });
+  aviso(`Agregado a la cola: ${TIPOS[tipo]}`);
+}
+function cancelar() {
+  if (confirm("¿Cancelar lo que se está generando? Si es un capítulo nuevo, se empezará de nuevo con otro guion."))
+    post("/api/orden", { tipo: "cancelar" }).then(() => aviso("Cancelando…"));
+}
+function descartar(carpeta) {
+  if (confirm("¿Descartar esta serie? Deja de generarse y cuenta como 'no me gusta' para el director."))
+    post("/api/orden", { tipo: "descartar_serie", carpeta }).then(() => aviso("Serie descartada"));
+}
+
+cargar();
+setInterval(cargar, 4000);
+</script>
+</body>
+</html>

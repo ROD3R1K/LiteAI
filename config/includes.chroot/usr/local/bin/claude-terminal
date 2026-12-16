@@ -1,0 +1,11 @@
+#!/bin/bash
+# Instala (la primera vez) y abre Claude Code, que puede manejar este sistema desde la terminal.
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v claude >/dev/null; then
+  echo "Instalando Claude Code (queda guardado en el pendrive)..."
+  curl -fsSL https://claude.ai/install.sh | bash || { echo "Fallo la instalacion. ¿Hay internet?"; exec bash; }
+  grep -q '.local/bin' ~/.bashrc || echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+fi
+cd "$HOME"
+claude
+exec bash

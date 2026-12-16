@@ -1,0 +1,45 @@
+#!/bin/bash
+# Instala ComfyUI + PyTorch con CUDA. Queda guardado en el pendrive (persistencia).
+set -e
+DIR="$HOME/IA/ComfyUI"
+
+echo "== Instalador de ComfyUI (imagen/video generativo) =="
+if ! nvidia-smi >/dev/null 2>&1; then
+  echo "AVISO: no se detecta la NVIDIA. Revisa que Secure Boot este desactivado en la BIOS."
+  read -rp "Continuar igual? [s/N] " r; [[ "$r" =~ ^[sS]$ ]] || exit 1
+fi
+
+if [ ! -d "$DIR" ]; then
+  mkdir -p "$HOME/IA"
+  git clone --depth 1 https://github.com/comfyanonymous/ComfyUI.git "$DIR"
+fi
+
+cd "$DIR"
+python3 -m venv venv
+. venv/bin/activate
+pip install --upgrade pip
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements.txt
+
+# Modelos en el disco de Windows (opcional) para no llenar el pendrive
+echo
+read -rp "Guardar los modelos en el disco de Windows? (ahorra espacio en el pendrive) [s/N] " r
+if [[ "$r" =~ ^[sS]$ ]]; then
+  montar-windows || true
+  DESTINO=$(ls -d /mnt/windows/*/ 2>/dev/null | head -n1)
+  if [ -n "$DESTINO" ] && touch "$DESTINO/.prueba-liteai" 2>/dev/null; then
+    rm -f "$DESTINO/.prueba-liteai"
+    mkdir -p "$DESTINO/LiteAI-modelos"
+    if [ -d models ] && [ ! -L models ]; then
+      cp -rn models/. "$DESTINO/LiteAI-modelos/" && rm -rf models
+    fi
+    ln -sfn "$DESTINO/LiteAI-modelos" models
+    echo "Modelos en: ${DESTINO}LiteAI-modelos (desde Windows lo ves como la carpeta LiteAI-modelos)"
+  else
+    echo "No se pudo escribir en Windows; los modelos quedan en el pendrive."
+  fi
+fi
+
+echo
+echo "Listo. Pon tus modelos (.safetensors) en $DIR/models/checkpoints y escribe: ia"
+read -rp "Enter para cerrar"

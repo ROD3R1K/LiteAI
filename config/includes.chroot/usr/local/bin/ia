@@ -1,0 +1,27 @@
+#!/bin/bash
+# Abre ComfyUI ajustado a la VRAM disponible. Uso: ia [--red]  (--red = accesible desde el celular)
+DIR="$HOME/IA/ComfyUI"
+if [ ! -x "$DIR/venv/bin/python" ]; then
+  echo "ComfyUI no esta instalado. Ejecutando instalar-ia..."
+  instalar-ia || exit 1
+fi
+
+VRAM=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -n1)
+OPCIONES=()
+if [ -z "$VRAM" ]; then
+  OPCIONES+=(--cpu); echo "Sin GPU NVIDIA: modo CPU (lento)."
+elif [ "$VRAM" -le 4500 ]; then
+  OPCIONES+=(--lowvram); echo "GPU con ${VRAM} MB: modo poca VRAM."
+else
+  echo "GPU con ${VRAM} MB."
+fi
+
+if [ "$1" = "--red" ] || [ -z "$DISPLAY" ]; then
+  OPCIONES+=(--listen 0.0.0.0)
+  IP=$(hostname -I | awk '{print $1}')
+  echo "Desde otro dispositivo en tu Wi-Fi abre: http://$IP:8188"
+elif command -v firefox-esr >/dev/null; then
+  (sleep 8; firefox-esr http://127.0.0.1:8188 >/dev/null 2>&1) &
+fi
+
+cd "$DIR" && exec venv/bin/python main.py "${OPCIONES[@]}"

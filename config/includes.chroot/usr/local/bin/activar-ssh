@@ -1,0 +1,9 @@
+#!/bin/bash
+# Activa SSH para controlar el sistema desde otro equipo. Obliga a poner contraseña propia.
+echo "La contraseña por defecto (live) es insegura. Elige una nueva para el usuario 'user':"
+until passwd; do echo "Intenta de nuevo."; done
+sudo systemctl start ssh
+IP=$(hostname -I | awk '{print $1}')
+echo
+echo "SSH activo hasta apagar. Desde otro equipo de tu red:  ssh user@$IP"
+echo "(Para activarlo siempre al encender:  sudo systemctl enable ssh)"

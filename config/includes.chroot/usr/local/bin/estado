@@ -1,0 +1,11 @@
+#!/bin/bash
+# Muestra RAM, swap comprimida y VRAM en vivo (Ctrl+C para salir)
+while true; do
+  clear
+  echo "== RAM =="; free -h
+  echo; echo "== zram (swap comprimida) =="; zramctl 2>/dev/null || echo "inactiva"
+  echo; echo "== GPU =="
+  nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu,temperature.gpu \
+    --format=csv,noheader 2>/dev/null || echo "NVIDIA no detectada"
+  echo; echo "(Ctrl+C para salir)"; sleep 2
+done

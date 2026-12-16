@@ -1,0 +1,44 @@
+{
+  "_nota": "Paquete inicial. Todas con licencia Apache-2.0 (uso comercial permitido). 'tipo' decide cómo las usa Studio.",
+  "pixel-art": {
+    "nombre": "Pixel art", "modelo": "imagen", "tipo": "estilo", "peso": 1.0,
+    "repo": "Limbicnation/pixel-art-lora", "archivo": "pytorch_lora_weights.comfyui.safetensors",
+    "activador": "pixel art sprite, 16-bit pixel art,",
+    "prompt": "retro 16-bit pixel art game scene, limited color palette, crisp pixels",
+    "descripcion": "Retro pixel art, like old video games", "licencia": "apache-2.0"},
+  "anime-koni": {
+    "nombre": "Anime ilustrado", "modelo": "imagen", "tipo": "estilo", "peso": 1.0,
+    "repo": "Sawata97/flux2_4b_koni_animestyle", "archivo": "Flux_klein_4b_anime_Koni.safetensors",
+    "activador": "anime_style,",
+    "prompt": "anime illustration, expressive characters, vibrant colors",
+    "descripcion": "Polished anime illustration", "licencia": "apache-2.0"},
+  "comic-tinta": {
+    "nombre": "Cómic en tinta", "modelo": "imagen", "tipo": "estilo", "peso": 1.2,
+    "repo": "itslenoid/flux2-klein-4b-comic-lora", "archivo": "comic-illustration-lora.safetensors",
+    "activador": "comic illustration, pen and ink, crosshatching,",
+    "prompt": "black and white pen and ink comic panel, dramatic crosshatching",
+    "descripcion": "Black and white ink comic with crosshatching", "licencia": "apache-2.0"},
+  "medieval": {
+    "nombre": "Manuscrito medieval", "modelo": "imagen", "tipo": "estilo", "peso": 1.0,
+    "repo": "stephenbtl/marginalia-drolleries-klein-4b-lora", "archivo": "marginalia_drolleries_klein_4b_v1_000001000.safetensors",
+    "activador": "MRGN_DRLR.",
+    "prompt": "",
+    "descripcion": "Funny drawings from the margins of medieval manuscripts, parchment", "licencia": "apache-2.0"},
+  "retro-espacial": {
+    "nombre": "Arte espacial retro", "modelo": "imagen", "tipo": "estilo", "peso": 1.0,
+    "repo": "davanstrien/nasa-concept-art-flux2-klein-lora", "archivo": "pytorch_lora_weights.safetensors",
+    "activador": "NASA_CONCEPT retro-futuristic concept art,",
+    "prompt": "1970s retro-futuristic painted concept art",
+    "descripcion": "1960s-70s retro-futuristic painted space concept art", "licencia": "apache-2.0"},
+  "aplastar": {
+    "nombre": "Prensa hidráulica", "modelo": "video", "tipo": "efecto", "peso": 1.0,
+    "repo": "ostris/wan22_5b_i2v_crush_it_lora", "archivo": "wan22_5b_i2v_crush_it_lora.safetensors",
+    "activador": "crush it.",
+    "descripcion": "the object or character in the shot gets crushed flat by a hydraulic press (comic punishment moment)",
+    "licencia": "apache-2.0"},
+  "pelicula-antigua": {
+    "nombre": "Película de 1900", "modelo": "video", "tipo": "color", "peso": 0.8,
+    "repo": "AlekseyCalvin/HSToric_Color_Wan2.2_5B_LoRA_BySilverAgePoets", "archivo": "HSToric_color_Wan22_5b_LoRA.safetensors",
+    "activador": "HST style HD film, early 1900s, autochrome, analog cinema.",
+    "descripcion": "early 1900s autochrome film look", "licencia": "apache-2.0"}
+}

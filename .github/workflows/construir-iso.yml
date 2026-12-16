@@ -1,0 +1,44 @@
+name: Construir ISO de LiteAI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar herramientas
+        run: |
+          apt-get update
+          apt-get install -y live-build debootstrap squashfs-tools xorriso \
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools
+
+      - name: Construir
+        run: |
+          chmod +x auto/config config/hooks/normal/*.hook.chroot config/includes.chroot/usr/local/bin/*
+          lb config
+          lb build 2>&1 | tee build.log
+          ls -lh *.iso
+
+      - name: Subir ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteAI-iso
+          path: "*.iso"
+          compression-level: 0
+          retention-days: 14
+
+      - name: Subir log si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log

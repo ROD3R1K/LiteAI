@@ -1,0 +1,23 @@
+#!/bin/bash
+# Sin escritorio: toda la RAM para la IA. Se controla desde el celular u otra PC.
+clear
+echo "== Modo servidor =="
+echo "Conectando a la red (si es Wi-Fi nueva, usa: nmtui)..."
+for _ in $(seq 1 20); do IP=$(hostname -I | awk '{print $1}'); [ -n "$IP" ] && break; sleep 1; done
+if [ -z "$IP" ]; then nmtui; IP=$(hostname -I | awk '{print $1}'); fi
+echo "IP de esta notebook: ${IP:-sin red}"
+echo
+echo "  1) Studio autonomo de series (ver en el celular: http://$IP:8080)"
+echo "  2) Activar acceso remoto por SSH"
+echo "  3) Claude Code"
+echo "  4) Terminal"
+echo "  5) ComfyUI manual (http://$IP:8188)"
+read -rp "Opcion: " o
+case "$o" in
+  1) studio ;;
+  5) ia --red ;;
+  2) activar-ssh; exec bash ;;
+  3) claude-terminal ;;
+  *) exec bash ;;
+esac
+exec bash

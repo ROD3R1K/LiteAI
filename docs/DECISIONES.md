@@ -1,0 +1,61 @@
+# Decisiones y lecciones aprendidas (diciembre de 2026)
+
+Cada punto dice **qué se decidió**, **por qué**, y si fue **medido**, **leído** (fuente externa) o **supuesto**.
+
+## Sistema operativo
+
+- **Debian 13 + Openbox en un pendrive con persistencia** en lugar de instalar Linux en el disco: el dueño quería conservar Windows intacto y poder llevarlo a otra PC. Con Openbox el escritorio usa ~350 MB de RAM y el modo servidor ~200 MB, contra ~6,4 GB que mostraba su Windows en reposo (captura del Administrador de tareas). *Medido en su PC (Windows); estimado para LiteAI.*
+- **zram** (60 %, zstd, `vm.swappiness=150`) para sobrevivir a los picos de memoria con 8 GB.
+- **El escritorio sobre la gráfica integrada** para no gastar VRAM de la NVIDIA.
+- **GitHub Actions** para fabricar la ISO: el dueño no tenía Linux para correr `live-build`.
+- **SSH apagado por defecto** y `activar-ssh` obliga a cambiar la contraseña `live`.
+
+## Por qué no se usó X
+
+- **MiniMax-H3 (video con audio) y modelos parecidos**: el transformador INT8 pesaba ~20–32 GB más un codificador de 25 GB; pensados para 24 GB de VRAM. Imposible en 6 GB/8 GB. *Leído en las fichas de Hugging Face.*
+- **Alquilar GPU en la nube**: el dueño lo descartó explícitamente.
+- **FLUX 3 Klein**: licencia no comercial y 50 pasos. Se eligió **FLUX.2 Klein 4B** (Apache-2.0, destilado a 4 pasos).
+- **RIFE (interpolación)**: Wan 2.2 5B ya genera 24 fps; no aportaba.
+- **XTTS-v2**: licencia no comercial. Se eligió **Kokoro** (Apache-2.0, corre en CPU).
+- **Perfiles automáticos por hardware**: se diseñaron pero se quitaron para mantener el sistema simple (ver `PARA-UNA-IA-FUTURA.md` §4).
+
+## Modelos y memoria
+
+- **Todo en fila, un modelo a la vez**, en tandas por etapa: con 6 GB de VRAM no entran dos modelos juntos. El LLM se descarga después de cada llamada (`keep_alive: 0`) y ComfyUI se vacía (`/free`) antes de usar el LLM y entre imagen y video.
+- **GGUF** (ComfyUI-GGUF) para que los modelos entren: Klein Q5_K_M (2,9 GB), Qwen3-4B Q4_K_M (2,3 GB), Wan 2.2 5B Q4_K_M (3,2 GB), umt5 Q4_K_M (3,4 GB).
+- **Lección — pico de RAM con umt5 (MEDIDO)**: ComfyUI-GGUF descomprime la tabla de palabras de umt5 (256 384 × 4096 ≈ 1.050 M de valores) de una vez; con el paso intermedio en float32 el pico pasaba de 8 GB y el sistema mataba a ComfyUI (pasó en la prueba, en una máquina de 7 GB). `parche_gguf.py` la descomprime por partes de 8192 filas directo a float16: el pico bajó a ~5,7 GB y la generación terminó.
+- **Lección — Wan 2.2 TI2V 5B no sirve en baja resolución (MEDIDO + LEÍDO)**: el plan inicial era generar a 384×672 y reescalar. Una prueba a 160×288 dio imágenes destruidas desde el segundo cuadro, y la documentación indica que el modelo está ajustado para 720p a 24 fps. Se genera directo en **704×1280** y la velocidad se gana con la **LoRA turbo** (4 pasos, CFG 1).
+- **Real-ESRGAN ×2 / SeedVR2** quedan como opciones (`mejorar_detalle`), útiles solo si se baja la resolución o con más VRAM.
+- **LoRAs con GGUF (MEDIDO)**: las 7 LoRAs del paquete cargan con `LoraLoaderModelOnly` sobre modelos GGUF. Pixel art deja 6 claves sin cargar y el cómic 10 (capas de modulación); el resto, 0.
+
+## Director (LLM)
+
+- **Gemma 4 E4B** (6,6 GB en Ollama, entra parcialmente en VRAM): el más capaz que entra; acepta imágenes, así que también hace de crítico.
+- **Siempre JSON con esquema** (`format` de Ollama) y **saneado en código**: ids de personajes en minúsculas sin espacios, diálogos solo de personajes existentes, efectos solo de la lista, límites de cantidad.
+- **Mezcla de conceptos**: se sortea un valor por categoría (`ingredientes` en `config.json`: tipo de personajes, género, ambiente, giro) más el estilo visual; el director inventa 5 ideas y se queda con la de mejor "gancho" (autoevaluado). Se le pasan títulos previos para que no repita y los que gustaron / no gustaron.
+- **Descripciones visuales en inglés** (los modelos de imagen/video entienden mejor), diálogos en español.
+- **Ritmo TikTok desde el guion**: 18–24 tomas de 1,5–3 s, intensidad 1–5 con picos frecuentes, primera toma con conflicto inmediato.
+
+## Consistencia visual
+
+- **Fichas de personaje + edición multirreferencia de Klein** (`ReferenceLatent` encadenado): en la prueba, el personaje mantuvo gorra, buzo y cadenas al pasar de la ficha a una escena nueva. *Medido (a 256 px en CPU).*
+- La escena anterior se usa como referencia extra si el `lugar` coincide, para mantener el decorado.
+- El modelo de video parte de esa imagen (imagen→video), así que hereda personajes y estilo.
+
+## Voces
+
+- **Kokoro** con `lang_code="e"`: solo 3 voces españolas (`ef_dora`, `em_alex`, `em_santa`); para variedad se **mezcla** cada una con una voz inglesa del mismo género (peso 0,55–0,75) y se cambia velocidad y tono según la edad (tono con `asetrate`+`atempo` en ffmpeg).
+- **Lección — dependencias (MEDIDO)**: con Python 3.13, `pip install kokoro` intentó compilar spaCy 4 dev y falló; además `transformers` 5 rompe Kokoro 0.7.x. Restricciones: `spacy<4`, `thinc<9`, `transformers<5`. Para el fonetizador se usa `espeakng-loader` (trae espeak-ng sin apt). Las voces mezcladas se registran con nombre en `pipeline.voices` (pasar el tensor directo falla).
+- Kokoro generó 4,5 s de audio en 1,6 s con 2 núcleos de CPU. *Medido.*
+- Venv separado del de ComfyUI para que no choquen las versiones de numpy/transformers.
+
+## Edición
+
+Ver `EDICION.md`. Lecciones: los subtítulos de más de ~12 caracteres se salían del cuadro a 720 px → se agrupa por largo y se escala el texto si hace falta. `zoompan` se aplica sobre la imagen ampliada 1,5× para reducir el temblor de los zooms lentos.
+
+## Web y control
+
+- **Sin dependencias** (http.server) y con soporte de `Range` para que el navegador pueda adelantar los videos.
+- **Órdenes como archivos** en una carpeta: simple, atómico y sobrevive a reinicios.
+- La cancelación se revisa entre pasos y durante la espera de ComfyUI (que se interrumpe con `/interrupt`).
+- **Lección**: una clase CSS compartida (`.mini`) hizo que los botones se vieran como miniaturas; se separaron los nombres (`.minia`).

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Disco de Windows
+Exec=lxterminal -e montar-windows
+Icon=drive-harddisk
+Terminal=false

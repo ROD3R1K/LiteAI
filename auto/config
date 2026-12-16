@@ -1,0 +1,18 @@
+#!/bin/sh
+# Configuración de LiteAI (Debian 13 "trixie" live, mínima)
+set -e
+
+lb config noauto \
+  --distribution trixie \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --debian-installer none \
+  --binary-images iso-hybrid \
+  --apt-recommends false \
+  --firmware-binary true \
+  --firmware-chroot true \
+  --linux-packages "linux-image linux-headers" \
+  --memtest none \
+  --iso-application "LiteAI" \
+  --iso-volume "LITEAI" \
+  --bootappend-live "boot=live components persistence username=user hostname=liteai locales=es_AR.UTF-8 keyboard-layouts=latam timezone=America/Argentina/Buenos_Aires quiet" \
+  "${@}"

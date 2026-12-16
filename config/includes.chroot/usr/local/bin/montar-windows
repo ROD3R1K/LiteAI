@@ -1,0 +1,34 @@
+#!/bin/bash
+# Monta las particiones de Windows en /mnt/windows/<nombre> sin borrar nada.
+encontrado=0
+while read -r dev fstype size label; do
+  dev="/dev/$dev"
+  case "$fstype" in
+    BitLocker)
+      echo "! $dev esta cifrado con BitLocker: no se puede abrir sin la clave. Desactiva el cifrado del dispositivo en Windows si quieres usarlo aqui."
+      continue ;;
+    ntfs) ;;
+    *) continue ;;
+  esac
+  # Saltar particiones chicas de recuperacion (< 2 GB)
+  [ "$size" -lt 2000000000 ] && continue
+  nombre="${label:-$(basename "$dev")}"; nombre="${nombre// /_}"
+  punto="/mnt/windows/$nombre"
+  if mountpoint -q "$punto"; then echo "= $dev ya montado en $punto"; encontrado=1; continue; fi
+  sudo mkdir -p "$punto"
+  if sudo mount -t ntfs-3g -o "uid=$(id -u),gid=$(id -g),windows_names,big_writes" "$dev" "$punto" 2>/dev/null; then
+    echo "+ $dev montado (lectura y escritura) en $punto"
+  elif sudo mount -t ntfs-3g -o "ro,uid=$(id -u),gid=$(id -g)" "$dev" "$punto" 2>/dev/null; then
+    echo "~ $dev montado SOLO LECTURA en $punto"
+    echo "  Windows quedo en hibernacion/Inicio rapido. Para escribir: en Windows desactiva"
+    echo "  'Inicio rapido' (Opciones de energia) y apaga con Shift + Apagar."
+  else
+    echo "x No se pudo montar $dev"; continue
+  fi
+  encontrado=1
+done < <(lsblk -bnrpo NAME,FSTYPE,SIZE,LABEL | sed 's#^/dev/##' | awk '{print $1, $2, $3, $4}')
+
+[ "$encontrado" = 1 ] && { [ -n "$DISPLAY" ] && pcmanfm /mnt/windows >/dev/null 2>&1 & } \
+  || echo "No se encontraron discos de Windows utilizables."
+[ -t 0 ] && [ -n "$DISPLAY" ] && read -rp "Enter para cerrar"
+exit 0

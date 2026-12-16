@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Studio de series
+Exec=lxterminal -e studio
+Icon=video-x-generic
+Terminal=false

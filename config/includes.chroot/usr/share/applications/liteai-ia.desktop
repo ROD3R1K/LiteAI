@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=IA (ComfyUI)
+Exec=lxterminal -e ia
+Icon=applications-graphics
+Terminal=false

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Menu con clic derecho en el fondo -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="LiteAI">
+    <item label="Terminal"><action name="Execute"><command>lxterminal</command></action></item>
+    <item label="Navegador"><action name="Execute"><command>firefox-esr</command></action></item>
+    <item label="Archivos"><action name="Execute"><command>pcmanfm</command></action></item>
+    <separator/>
+    <item label="IA: abrir ComfyUI"><action name="Execute"><command>lxterminal -e ia</command></action></item>
+    <item label="IA: instalar ComfyUI"><action name="Execute"><command>lxterminal -e instalar-ia</command></action></item>
+    <item label="Studio: generar series"><action name="Execute"><command>lxterminal -e studio</command></action></item>
+    <item label="Studio: ver series"><action name="Execute"><command>firefox-esr http://localhost:8080</command></action></item>
+    <item label="Abrir disco de Windows"><action name="Execute"><command>lxterminal -e montar-windows</command></action></item>
+    <item label="Claude Code"><action name="Execute"><command>lxterminal -e claude-terminal</command></action></item>
+    <item label="Estado (RAM / VRAM)"><action name="Execute"><command>lxterminal -e estado</command></action></item>
+    <separator/>
+    <item label="Reiniciar"><action name="Execute"><command>systemctl reboot</command></action></item>
+    <item label="Apagar"><action name="Execute"><command>systemctl poweroff</command></action></item>
+  </menu>
+</openbox_menu>

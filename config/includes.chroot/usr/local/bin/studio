@@ -1,0 +1,11 @@
+#!/bin/bash
+# Studio autónomo de microseries. Uso: studio | studio --uno | studio web
+V="$HOME/Studio/.venv/bin/python"
+if [ ! -x "$V" ]; then
+  echo "Studio no está instalado todavía."
+  instalar-studio || exit 1
+fi
+IP=$(hostname -I | awk '{print $1}')
+echo "Series: http://localhost:8080   (desde el celular: http://$IP:8080)"
+echo "Ctrl+C para detener. Si se corta, al volver a abrirlo sigue donde quedó."
+exec "$V" /opt/studio/studio.py "$@"

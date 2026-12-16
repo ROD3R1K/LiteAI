@@ -1,0 +1,4 @@
+# Swap comprimida en RAM: con 8 GB rinde como ~12 GB
+ALGO=zstd
+PERCENT=60
+PRIORITY=100

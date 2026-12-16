@@ -1,0 +1,80 @@
+#!/bin/bash
+# Instala el Studio autónomo: modelos (~13 GB), Ollama + Gemma 4, voces y nodos de ComfyUI.
+# Se puede volver a ejecutar: retoma las descargas a medias.
+set -e
+COMFY="$HOME/IA/ComfyUI"
+M="$COMFY/models"
+HF="https://huggingface.co"
+
+echo "== Instalador del Studio autónomo =="
+[ -x "$COMFY/venv/bin/python" ] || { echo "Primero se instala ComfyUI..."; instalar-ia; }
+
+# 1. Nodo GGUF para ComfyUI (modelos comprimidos que entran en 6 GB)
+if [ ! -d "$COMFY/custom_nodes/ComfyUI-GGUF" ]; then
+  git clone --depth 1 https://github.com/city96/ComfyUI-GGUF.git "$COMFY/custom_nodes/ComfyUI-GGUF"
+fi
+"$COMFY/venv/bin/pip" install -q -r "$COMFY/custom_nodes/ComfyUI-GGUF/requirements.txt"
+python3 /opt/studio/parche_gguf.py "$COMFY/custom_nodes/ComfyUI-GGUF"   # evita picos de RAM con 8 GB
+(cd "$COMFY" && git pull -q || true)   # ComfyUI reciente: trae los nodos de FLUX.2 y Wan 2.2
+
+# 2. Director: Ollama
+if ! command -v ollama >/dev/null; then
+  echo "Instalando Ollama..."
+  curl -fsSL https://ollama.com/install.sh | sh
+fi
+pgrep -x ollama >/dev/null || (ollama serve >/dev/null 2>&1 &) ; sleep 3
+
+# 3. Modelos (pensados para 6 GB de VRAM y 8 GB de RAM)
+bajar() {  # repo  archivo_remoto  carpeta_local
+  local destino="$M/$3/$(basename "$2")"
+  mkdir -p "$M/$3"
+  if [ -s "$destino" ] && [ ! -f "$destino.parcial" ]; then echo "  ya está: $(basename "$2")"; return; fi
+  echo "  bajando: $(basename "$2")"
+  touch "$destino.parcial"
+  curl -fL --retry 5 -C - -o "$destino" "$HF/$1/resolve/main/$2"
+  rm -f "$destino.parcial"
+}
+echo "Descargando modelos (unos 13 GB, puede tardar)..."
+bajar unsloth/FLUX.2-klein-4B-GGUF       flux-2-klein-4b-Q5_K_M.gguf                       diffusion_models
+bajar unsloth/Qwen3-4B-GGUF              Qwen3-4B-Q4_K_M.gguf                              text_encoders
+bajar Comfy-Org/flux2-dev                split_files/vae/flux2-vae.safetensors             vae
+bajar QuantStack/Wan2.2-TI2V-5B-GGUF     Wan2.2-TI2V-5B-Q4_K_M.gguf                        diffusion_models
+bajar QuantStack/Wan2.2-TI2V-5B-GGUF     VAE/Wan2.2_VAE.safetensors                        vae
+bajar city96/umt5-xxl-encoder-gguf       umt5-xxl-encoder-Q4_K_M.gguf                      text_encoders
+bajar Kijai/WanVideo_comfy               LoRAs/Wan22-Turbo/Wan22_TI2V_5B_Turbo_lora_rank_64_fp16.safetensors loras
+bajar ai-forever/Real-ESRGAN             RealESRGAN_x2.pth                                 upscale_models
+read -rp "¿Bajar también SeedVR2 (mejor detalle, más lento, 3,6 GB)? [s/N] " r
+if [[ "$r" =~ ^[sS]$ ]]; then
+  bajar Comfy-Org/SeedVR2 diffusion_models/seedvr2_3b_fp8_e4m3fn.safetensors diffusion_models
+  bajar Comfy-Org/SeedVR2 vae/seedvr2_ema_vae_fp16.safetensors vae
+fi
+ollama pull gemma4:e4b
+
+# 4. Voces (Kokoro, corre en la CPU)
+V="$HOME/Studio/.venv"
+if [ ! -x "$V/bin/python" ]; then
+  mkdir -p "$HOME/Studio"
+  python3 -m venv "$V"
+fi
+printf 'spacy<4\nthinc<9\ntransformers<5\n' > /tmp/studio-restricciones.txt
+"$V/bin/pip" install -q --upgrade pip
+"$V/bin/pip" install -q torch --index-url https://download.pytorch.org/whl/cpu
+"$V/bin/pip" install -q -c /tmp/studio-restricciones.txt kokoro soundfile espeakng-loader websocket-client
+echo "Probando voces..."
+"$V/bin/python" -c "
+import sys; sys.path.insert(0,'/opt/studio'); import voces
+v={'base':'ef_dora','mezcla':'af_bella','peso':0.65,'velocidad':1.0,'tono':1.0}
+print('  voz OK,', round(voces.hablar('Hola, Studio está listo.', v, '/tmp/prueba_voz.wav'),1), 's')"
+
+# 5. LoRAs: estilos y efectos extra (opcional)
+read -rp "¿Bajar el paquete inicial de LoRAs (5 estilos y 2 efectos de video, ~1,4 GB)? [S/n] " r
+if [[ ! "$r" =~ ^[nN]$ ]]; then
+  python3 /opt/studio/loras.py pack
+fi
+
+echo
+echo "Listo. Para empezar escribe: studio"
+echo "Las series se ven en el navegador en http://localhost:8080 (o desde el celular con la IP de la notebook)."
+echo "Música de fondo opcional: copia archivos .mp3 a ~/Studio/musica"
+[ -t 0 ] && read -rp "Enter para cerrar"
+exit 0

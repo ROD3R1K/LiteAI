@@ -1,0 +1,13 @@
+#!/bin/sh
+# Se ejecuta dentro del sistema mientras se construye la ISO
+set -e
+
+# SSH instalado pero apagado: se activa con "activar-ssh"
+systemctl disable ssh.service || true
+
+# Servicios que no hacen falta en un sistema liviano
+for s in ModemManager.service bluetooth.service cups.service avahi-daemon.service; do
+  systemctl disable "$s" 2>/dev/null || true
+done
+
+chmod +x /usr/local/bin/*

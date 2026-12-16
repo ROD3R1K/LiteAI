@@ -1,0 +1,54 @@
+{
+  "ollama_url": "http://127.0.0.1:11434",
+  "comfy_url": "http://127.0.0.1:8188",
+  "comfy_carpeta": "~/IA/ComfyUI",
+  "puerto_web": 8080,
+  "modelo_director": "gemma4:e4b",
+
+  "capitulos_por_serie": 5,
+  "duracion_capitulo_seg": 60,
+  "estilo_visual": "high-end 3D animated feature film still, expressive stylized cartoon characters, vibrant colors, cinematic lighting, detailed textures, shallow depth of field",
+
+  "resolucion_video": [704, 1280],
+  "resolucion_final": [720, 1280],
+  "fps": 24,
+  "usar_turbo": true,
+  "pasos_video": 4,
+  "cfg_video": 1.0,
+  "pasos_imagen": 4,
+  "mejorar_detalle": "ninguno",
+
+  "intentos_por_toma": 3,
+  "nota_minima": 6,
+  "revisar_con_critico": true,
+
+  "modelos": {
+    "imagen": "flux-2-klein-4b-Q5_K_M.gguf",
+    "imagen_texto": "Qwen3-4B-Q4_K_M.gguf",
+    "imagen_vae": "flux2-vae.safetensors",
+    "video": "Wan2.2-TI2V-5B-Q4_K_M.gguf",
+    "video_texto": "umt5-xxl-encoder-Q4_K_M.gguf",
+    "video_vae": "Wan2.2_VAE.safetensors",
+    "video_turbo": "Wan22_TI2V_5B_Turbo_lora_rank_64_fp16.safetensors",
+    "reescalador": "RealESRGAN_x2.pth",
+    "seedvr2": "seedvr2_3b_fp8_e4m3fn.safetensors",
+    "seedvr2_vae": "seedvr2_ema_vae_fp16.safetensors"
+  },
+
+  "ingredientes": {
+    "personajes": ["frutas y verduras", "electrodomésticos", "animales de granja", "insectos", "útiles escolares",
+                   "piezas de ajedrez", "golosinas y postres", "herramientas", "juguetes antiguos", "planetas",
+                   "utensilios de cocina", "prendas de ropa", "dinosaurios", "robots domésticos", "peces de acuario",
+                   "instrumentos musicales", "plantas de interior", "medios de transporte", "animales del bosque"],
+    "genero": ["drama familiar", "thriller de robo", "comedia romántica", "historia de venganza", "misterio policial",
+               "supervivencia", "telenovela", "ciencia ficción", "terror suave sin violencia gráfica", "superación personal",
+               "traición entre amigos", "comedia de oficina", "aventura épica", "reality show"],
+    "ambiente": ["mansión lujosa", "barrio de noche", "escuela secundaria", "nave espacial", "restaurante elegante",
+                 "isla desierta", "castillo medieval", "supermercado de noche", "ciudad futurista", "pueblo del viejo oeste",
+                 "oficina corporativa", "crucero", "parque de diversiones abandonado", "estudio de televisión"],
+    "giro": ["un secreto familiar sale a la luz", "alguien finge ser quien no es", "una herencia inesperada",
+             "un objeto mágico", "el mejor amigo traiciona", "un viaje en el tiempo", "una competencia con un premio enorme",
+             "un intercambio de cuerpos", "una deuda peligrosa", "un gemelo perdido", "una profecía absurda",
+             "un ascenso que cambia todo"]
+  }
+}
