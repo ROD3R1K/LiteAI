@@ -23,7 +23,7 @@ if [ -e "/dev/disk/by-label/$ETIQUETA" ]; then
 else
   DISCO_MEDIO=$(lsblk -no PKNAME "$(findmnt -no SOURCE "$MEDIO")" 2>/dev/null | head -1)
   DISCO=""
-  for d in $(lsblk -dnpo NAME,TYPE,RM | awk '$2=="disk" && $3=="0"{print $1}'); do
+  for d in $(lsblk -dnpo NAME,TYPE,RM | awk '$2=="disk" && $3=="0" && $1 !~ /(zram|loop|ram|sr)[0-9]/{print $1}'); do
     [ "$(basename "$d")" = "$DISCO_MEDIO" ] && continue
     DISCO=$d; break
   done
