@@ -36,6 +36,7 @@ Ciclo completo de una serie: sorteo de estilo (incluida una LoRA), guion con efe
 
 ## Ideas pendientes (en orden de impacto)
 
+0. **Pedido para la versión futura:** todos los estilos posibles, incluidos humanos realistas (ver `PARA-UNA-IA-FUTURA.md` §5).
 1. Medir tiempos reales y ajustar pasos/intentos/tomas para 2–3 capítulos por día.
 2. Perfiles automáticos por hardware (ver `PARA-UNA-IA-FUTURA.md` §4).
 3. Sincronía de labios o modelo de video con audio.

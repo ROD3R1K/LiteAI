@@ -26,6 +26,11 @@
 8. **Variedad visual**: estilos distintos por serie y soporte de LoRAs de todo tipo (estilo, personaje, concepto, luz, detalle, efectos de video).
 9. **Control**: ver el progreso en vivo, pausar, cancelar y regenerar (capítulo, tomas sueltas, edición, portada).
 10. Idioma: **español** (latinoamericano neutro) en voces, subtítulos, interfaz y documentación.
+11. **Todos los estilos posibles, incluidos humanos realistas** (pedido para la versión futura). En 2026 Studio solo hace
+    estilos animados (3D, plastilina, anime, pixel art, etc.) porque con 6 GB los humanos realistas delatan demasiado
+    los errores. El dueño quiere que la reconstrucción pueda hacer **cualquier estilo**: animación, realismo
+    cinematográfico, telenovela, documental, época, etc., y **personajes de cualquier tipo**, también personas.
+    Ver §5.
 
 Hardware de 2026: notebook con **i5-13420H, 8 GB de RAM, RTX 3050 de 6 GB**. El dueño no pensaba ampliarla. Todo el diseño actual sale de ese límite; con hardware mejor, muchas concesiones dejan de ser necesarias (ver §4).
 
@@ -102,3 +107,31 @@ Con 6 GB todo es una concesión. Con más VRAM/RAM, en este orden de impacto:
 Se llegó a diseñar (y se descartó por simplicidad) un **sistema de perfiles por hardware**: al arrancar, detectar GPU/VRAM/RAM (`nvidia-smi`, `/proc/meminfo`) y elegir el perfil más alto que entre (modelos, pasos, intentos, director), descargando lo que falte. Sigue siendo una buena idea para la reconstrucción.
 
 Ojo con los **drivers**: el Debian 13 de 2026 traía el driver NVIDIA 550, que **no** soporta la serie RTX 50. Para GPUs nuevas hay que usar el repositorio oficial de NVIDIA (paquete `nvidia-open`, módulos abiertos, Turing en adelante) y ruedas de PyTorch con CUDA acorde (cu128 o superior para Blackwell).
+
+---
+
+## 5. Humanos realistas y "todos los estilos" (requisito para la reconstrucción)
+
+Qué hace falta para que el realismo funcione bien, en orden de importancia:
+
+1. **Sincronía de labios con las palabras.** Es lo que más delata a un humano generado. Buscar un modelo de video con
+   audio nativo y labios sincronizados, o un paso de lip-sync después de animar.
+2. **Consistencia de rostros entre tomas.** Fichas de referencia con varias vistas de la cara (frente, perfil, tres
+   cuartos) y, si la serie continúa, una LoRA de personaje entrenada con sus propias imágenes.
+3. **Un crítico más exigente con caras y manos** (más intentos por toma en estilos realistas).
+4. **Personajes humanos inventados** en el director: edad, rasgos, ropa, peinado, en inglés y muy detallados.
+
+Cómo encajarlo en la lógica actual sin romper nada:
+
+- Los estilos ya son datos (`estilos.json` y LoRAs de tipo `estilo`). Basta con agregar estilos realistas y que cada
+  estilo indique qué **tipos de personaje** admite (por ejemplo `"personajes": ["humanos", "objetos", "animales"]`),
+  para que el sorteo combine bien estilo y personajes.
+- Agregar "personas" a las categorías de `ingredientes.personajes`.
+- Poder fijar el peso de cada estilo en el sorteo y dejar que los 👍/👎 lo ajusten, como ya pasa.
+
+Reglas que no se negocian:
+
+- **Solo personas ficticias.** Nunca generar ni imitar a personas reales (famosos, conocidos), ni sus voces.
+- **Marcar todo como contenido generado con IA** al publicar: TikTok, YouTube e Instagram lo exigen, más aún si es
+  realista.
+- Nada que pueda pasar por un hecho real (noticias, testimonios falsos, etc.).
