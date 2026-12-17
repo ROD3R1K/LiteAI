@@ -209,4 +209,13 @@ def servir(raiz, puerto):
                 return self._json({"ok": True})
             self._json({"error": "ruta"}, 404)
 
-    ThreadingHTTPServer(("0.0.0.0", puerto), H).serve_forever()
+    class Servidor(ThreadingHTTPServer):
+        daemon_threads = True
+        def handle_error(self, request, client_address):
+            # El celular corta conexiones a cada rato (pantalla apagada, recarga): no es un error.
+            import sys
+            if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+                return
+            super().handle_error(request, client_address)
+
+    Servidor(("0.0.0.0", puerto), H).serve_forever()
