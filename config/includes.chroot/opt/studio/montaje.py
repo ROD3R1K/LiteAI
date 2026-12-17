@@ -15,13 +15,19 @@ TEASER = 1.8
 
 
 def ff(*args):
-    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args], capture_output=True, text=True)
+    # -nostdin y stdin=/dev/null: si no, ffmpeg lee la terminal de la notebook y puede quedar girando para siempre
+    try:
+        r = subprocess.run(["ffmpeg", "-y", "-nostdin", "-loglevel", "error", *args], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL, timeout=1800)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("ffmpeg tardó más de 30 minutos y se cortó")
     if r.returncode:
         raise RuntimeError("ffmpeg: " + r.stderr[-1500:])
 
 
 def duracion(ruta):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", ruta],
+                       stdin=subprocess.DEVNULL,
                        capture_output=True, text=True)
     return float(r.stdout.strip() or 0)
 

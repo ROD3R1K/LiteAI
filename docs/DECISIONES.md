@@ -137,3 +137,9 @@ y no archivado a Movies/LiteAI/<serie>/Cap NN - título.mp4, compara el tamaño 
 PC con web.archivar (queda capitulo.json y la miniatura). Estado en ~/Studio/celular.json (se ve arriba en la web
 y en la pantalla de la notebook). `"borrar_al_pasar_al_celular": false` copia sin borrar.
 Instalar en un sistema ya hecho: activar-celular.
+
+## Bug: ffmpeg colgado en la edición (al 116% de CPU para siempre)
+ffmpeg heredaba la terminal de la pantalla 1 como entrada: después de que se abrió/cerró el escritorio y de los
+reinicios por execv, quedaba girando leyendo esa terminal. El mismo comando con -nostdin tarda 0,9 s.
+Arreglo: ff() usa -nostdin + stdin=/dev/null + timeout de 30 min; ComfyUI, Ollama y ffprobe también arrancan con
+stdin=/dev/null. "Reiniciar Studio" ahora termina los procesos hijos antes del execv (antes quedaban huérfanos).

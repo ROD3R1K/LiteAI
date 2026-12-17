@@ -325,6 +325,16 @@ def servir(raiz, puerto):
                 if a == "reiniciar_studio":
                     def reiniciar():
                         time.sleep(1)
+                        # Primero se cierran los procesos hijos (ffmpeg, ComfyUI): si no, quedan huérfanos gastando CPU
+                        import signal
+                        yo = str(os.getpid())
+                        for pid in os.listdir("/proc"):
+                            try:
+                                if pid.isdigit() and open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[1] == yo:
+                                    os.kill(int(pid), signal.SIGTERM)
+                            except (OSError, IndexError):
+                                pass
+                        time.sleep(3)
                         os.execv(sys.executable, [sys.executable] + sys.argv)
                     threading.Thread(target=reiniciar, daemon=True).start()
                     return self._json({"salida": "Reiniciando Studio… (sigue donde quedó)"})

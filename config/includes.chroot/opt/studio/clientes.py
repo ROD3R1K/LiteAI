@@ -78,7 +78,7 @@ class Comfy:
         self.proc = subprocess.Popen(
             [py, "main.py", "--listen", "127.0.0.1", "--port", self.url.rsplit(":", 1)[1],
              "--preview-method", "none", "--reserve-vram", "0.4"],
-            cwd=self.carpeta, stdout=salida, stderr=subprocess.STDOUT)
+            cwd=self.carpeta, stdin=subprocess.DEVNULL, stdout=salida, stderr=subprocess.STDOUT)
         for _ in range(240):
             if vivo(self.url + "/system_stats"):
                 self._escuchar()
@@ -175,7 +175,7 @@ class Ollama:
         if vivo(self.url + "/api/tags"):
             return
         self.log("Iniciando Ollama...")
-        subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["ollama", "serve"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(60):
             if vivo(self.url + "/api/tags"):
                 return
