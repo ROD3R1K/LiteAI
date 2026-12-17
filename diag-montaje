@@ -1,0 +1,30 @@
+#!/bin/bash
+# Diagnóstico: ¿qué parte del filtro de edición cuelga a ffmpeg en esta máquina?
+# Uso (sin sudo): curl -fsSL https://raw.githubusercontent.com/ROD3R1K/LiteAI/main/diag-montaje | bash
+# 1) mata los ffmpeg huérfanos (de reinicios anteriores de Studio)
+for p in $(pgrep -x ffmpeg); do [ "$(ps -o ppid= -p "$p" | tr -d ' ')" = 1 ] && kill "$p" && echo "matado ffmpeg huérfano $p"; done
+ffmpeg -version | head -1
+T=$(ls -t ~/Studio/series/*/cap*/tmp/toma*.mp4 2>/dev/null | head -1)
+S=~/Studio/.sfx
+[ -n "$T" ] || { echo "no encontré tomas en tmp"; exit 1; }
+echo "toma de prueba: $T"
+O=/tmp/diag-seg.mp4
+VBASE="setpts=1.0000*PTS,fps=24,tpad=stop_mode=clone:stop_duration=1.70,trim=duration=1.70,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,zoompan=z='if(lt(on,3),1.0,1.06+0.10*max(0,1-(on-3)/5))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=720x1280:fps=24"
+GOLPE=",crop=704:1264:x='8+6*sin(n*2.3)*exp(-n/9)':y='8+6*cos(n*3.1)*exp(-n/9)',scale=720:1280"
+FIN=",fade=t=in:st=0:d=0.1:color=white,eq=contrast=1.06:saturation=1.12,setsar=1"
+AUD="[1:a]volume=0.5[a1];[2:a]adelay=30:all=1,volume=0.7[a2];[a1][a2][3:a]amix=inputs=3:normalize=0:duration=longest"
+ENT=(-i "$T" -i "$S/whoosh.wav" -i "$S/golpe.wav" -f lavfi -t 1.70 -i anullsrc=r=48000:cl=stereo)
+OUT=(-c:v libx264 -preset veryfast -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -ac 2 -t 1.70 "$O")
+prueba() {
+  local nombre=$1; shift
+  local t0=$(date +%s.%N)
+  timeout 40 ffmpeg -y -nostdin -loglevel error "$@"
+  local r=$?
+  printf '%-28s %s (%.1f s)\n' "$nombre" "$([ $r = 0 ] && echo OK || ([ $r = 124 ] && echo COLGADO || echo "ERROR $r"))" "$(echo "$(date +%s.%N) - $t0" | bc)"
+}
+prueba "1 completo (como Studio)" "${ENT[@]}" -filter_complex "[0:v]$VBASE$GOLPE$FIN[v];$AUD,apad,atrim=duration=1.70[a]" -map "[v]" -map "[a]" "${OUT[@]}"
+prueba "2 sin apad" "${ENT[@]}" -filter_complex "[0:v]$VBASE$GOLPE$FIN[v];$AUD,atrim=duration=1.70[a]" -map "[v]" -map "[a]" "${OUT[@]}"
+prueba "3 solo video con sacudida" -i "$T" -vf "$VBASE$GOLPE$FIN" -an -c:v libx264 -preset veryfast -t 1.70 "$O"
+prueba "4 solo video sin sacudida" -i "$T" -vf "$VBASE$FIN" -an -c:v libx264 -preset veryfast -t 1.70 "$O"
+prueba "5 solo audio" "${ENT[@]}" -filter_complex "$AUD,apad,atrim=duration=1.70[a]" -map "[a]" -c:a aac -t 1.70 "$O"
+rm -f "$O"
