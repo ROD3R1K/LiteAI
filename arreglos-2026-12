@@ -1,0 +1,46 @@
+#!/bin/bash
+# Aplica de una vez los arreglos de diciembre 2026 a un LiteAI ya instalado (los mismos que ya trae la ISO nueva).
+# Uso: curl -fsSL https://raw.githubusercontent.com/ROD3R1K/LiteAI/main/arreglos-2026-12 | sudo bash
+set -u
+R=https://raw.githubusercontent.com/ROD3R1K/LiteAI/main/config/includes.chroot
+ok() { echo "  OK  $1"; }
+
+# 1. Swap de 8 GB en la partición del disco interno
+P=$(findmnt -rno TARGET | grep '^/run/live/persistence/' | head -1)
+if [ -n "$P" ]; then
+  S="$P/swapfile"
+  if [ ! -f "$S" ]; then fallocate -l 8G "$S"; chmod 600 "$S"; mkswap -q "$S"; fi
+  swapon --show=NAME --noheadings | grep -qx "$S" || swapon -p 10 "$S" 2>/dev/null
+  sed -i '/swapfile/d' /etc/fstab                         # borra líneas viejas o mal escritas
+  echo "$S none swap nofail,pri=10 0 0" >> /etc/fstab
+  ok "swap: $(swapon --show=SIZE --noheadings "$S" 2>/dev/null | tr -d ' ') en $S"
+else
+  echo "  !!  no encontré la partición LITEAI-DATOS (¿corriste preparar-disco?)"
+fi
+
+# 2. Wi-Fi Realtek sin ahorro de energía
+curl -fsSL -o /etc/modprobe.d/rtw89.conf "$R/etc/modprobe.d/rtw89.conf" && ok "Wi-Fi (se aplica al reiniciar)"
+
+# 3. Módulo de memoria de CUDA al arrancar
+echo nvidia-current-uvm > /etc/modules-load.d/nvidia-uvm.conf && modprobe nvidia-current-uvm 2>/dev/null; ok "CUDA uvm"
+
+# 4. Cerrar la tapa no suspende
+mkdir -p /etc/systemd/logind.conf.d
+curl -fsSL -o /etc/systemd/logind.conf.d/tapa.conf "$R/etc/systemd/logind.conf.d/tapa.conf" && ok "tapa (se aplica al reiniciar)"
+
+# 5. Menú de LiteAI al arrancar (quita el startx automático de Debian)
+rm -f /etc/profile.d/zz-live-config_xinit.sh; ok "menú de arranque"
+
+# 6. Studio actualizado (turnos entre Gemma y ComfyUI, etc.)
+for f in clientes.py studio.py web.py; do
+  curl -fsSL -o "/opt/studio/$f" "$R/opt/studio/$f" || echo "  !!  no pude bajar $f"
+done
+ok "Studio actualizado"
+
+# 7. Paquetes que faltaban
+apt-get install -y -qq zstd python3-dev build-essential libcuda1 libnvidia-ptxjitcompiler1 >/dev/null 2>&1 && ok "paquetes"
+
+echo
+free -h | sed -n '1p;3p'
+echo
+echo "Listo. Reinicia con: sudo reboot   (y en el menú: s, después 1)"
