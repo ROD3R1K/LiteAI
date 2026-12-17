@@ -19,7 +19,7 @@ OUT=(-c:v libx264 -preset veryfast -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -
 prueba() {
   local nombre=$1; shift
   local t0=$(date +%s.%N)
-  timeout 40 ffmpeg -y -nostdin -loglevel error "$@"
+  timeout 20 ffmpeg -y -nostdin -loglevel error "$@"
   local r=$?
   printf '%-28s %s (%.1f s)\n' "$nombre" "$([ $r = 0 ] && echo OK || ([ $r = 124 ] && echo COLGADO || echo "ERROR $r"))" "$(awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN{print b-a}')"
 }
