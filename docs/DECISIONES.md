@@ -97,3 +97,11 @@ Al descartar o dar 👎 la web pregunta qué falló: historia, personajes, estil
 - voces → no toca el sorteo: `voces.evitar()` baja ×0,3 las voces de mezcla de esa serie.
 - ritmo → no toca el sorteo: se le dice a Gemma ("no gustó: el ritmo").
 - Sin motivo se castiga todo, como antes. Los 👍 siempre suben todo. Gemma recibe los títulos con su motivo.
+
+## Registro de tiempos y panel Sistema (desde el celular)
+- `Progreso` anota cada fase al cerrarla en ~/Studio/tiempos.jsonl (personajes, portada, guion, voces, escenas,
+  video, critica, montaje) y una línea TOTAL por trabajo con cómo terminó (ok / cancelado / error / interrumpido).
+  La web (⏱ Tiempos) muestra el promedio de los últimos 10 capítulos y el historial con barras por fase.
+- ⚙ Sistema: RAM, swap, GPU (temp/VRAM/uso/W), CPU, Wi-Fi, disco; botones fijos (registro, nvidia-smi, red,
+  reconectar Wi-Fi, actualizar/reiniciar Studio, reiniciar/apagar) y una consola libre protegida con PIN de 6 cifras
+  (~/Studio/.pin, se muestra al abrir Studio; 5 errores bloquean 10 min). Solo se ve en la red local.

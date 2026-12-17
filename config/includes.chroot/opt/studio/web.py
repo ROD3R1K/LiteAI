@@ -1,5 +1,5 @@
 """Web estilo Netflix para revisar las series (solo biblioteca estándar)."""
-import json, os, re, time, uuid, urllib.parse
+import hmac, json, os, re, secrets, subprocess, sys, threading, time, uuid, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -97,7 +97,102 @@ MOTIVOS = {"historia", "personajes", "estilo", "voces", "ritmo"}
 TIPOS_ORDEN = {"cancelar", "descartar_serie", "regenerar_capitulo", "rehacer_tomas", "reeditar", "portada", "continuar"}
 
 
+# ---------------- Tiempos ----------------
+NOMBRES_FASE = {"serie": "Inventar serie", "personajes": "Personajes", "portada": "Portada", "guion": "Guion",
+                "voces": "Voces", "escenas": "Escenas", "video": "Animación", "critica": "Crítico",
+                "montaje": "Montaje"}
+
+
+def tiempos(raiz):
+    """Agrupa ~/Studio/tiempos.jsonl por trabajo y calcula promedios de los capítulos terminados."""
+    trabajos, actual = [], None
+    try:
+        lineas = open(os.path.join(raiz, "tiempos.jsonl"), encoding="utf-8").read().splitlines()
+    except OSError:
+        lineas = []
+    for ln in lineas:
+        try:
+            r = json.loads(ln)
+        except ValueError:
+            continue
+        if actual is None or actual["trabajo"] != r.get("trabajo"):
+            actual = {"trabajo": r.get("trabajo"), "carpeta": r.get("carpeta"), "numero": r.get("numero"),
+                      "fecha": r.get("fecha"), "fases": {}, "total": None, "fin": None}
+            trabajos.append(actual)
+        if r["fase"] == "TOTAL":
+            actual.update({"total": r["seg"], "fin": r.get("fin")})
+            actual = None
+        else:
+            actual["fases"][r["fase"]] = actual["fases"].get(r["fase"], 0) + r["seg"]
+    caps = [t for t in trabajos if t["numero"] and t["fin"] == "ok"][-10:]
+    promedio = {}
+    for t in caps:
+        for f, v in t["fases"].items():
+            promedio.setdefault(f, []).append(v)
+    promedio = {f: round(sum(v) / len(v)) for f, v in promedio.items()}
+    total = round(sum(t["total"] for t in caps) / len(caps)) if caps else None
+    return {"trabajos": trabajos[-40:][::-1], "promedio": promedio, "promedio_total": total,
+            "capitulos_medidos": len(caps), "nombres": NOMBRES_FASE}
+
+
+# ---------------- Sistema y consola ----------------
+def _correr(cmd, timeout=10):
+    try:
+        r = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True, timeout=timeout)
+        return (r.stdout + r.stderr).strip()
+    except Exception as e:
+        return f"({e})"
+
+
+def sistema(raiz):
+    gpu = _correr(["nvidia-smi", "--query-gpu=temperature.gpu,memory.used,memory.total,utilization.gpu,power.draw",
+                   "--format=csv,noheader,nounits"])
+    temp_cpu = None
+    for z in sorted(os.listdir("/sys/class/thermal")) if os.path.isdir("/sys/class/thermal") else []:
+        try:
+            if "x86_pkg" in open(f"/sys/class/thermal/{z}/type").read():
+                temp_cpu = int(open(f"/sys/class/thermal/{z}/temp").read()) // 1000
+        except OSError:
+            pass
+    mem = {}
+    for ln in open("/proc/meminfo"):
+        k, v = ln.split(":")
+        mem[k] = int(v.split()[0]) // 1024
+    wifi = _correr("nmcli -t -f ACTIVE,SSID,SIGNAL dev wifi | grep '^yes' | head -1")
+    disco = _correr(["df", "-h", "--output=used,size,pcent", raiz]).splitlines()[-1:]
+    return {
+        "ram": {"usada": mem.get("MemTotal", 0) - mem.get("MemAvailable", 0), "total": mem.get("MemTotal", 0)},
+        "swap": {"usada": mem.get("SwapTotal", 0) - mem.get("SwapFree", 0), "total": mem.get("SwapTotal", 0)},
+        "gpu": gpu, "temp_cpu": temp_cpu, "wifi": wifi, "disco": disco[0].split() if disco else [],
+        "encendida": _correr("uptime -p"), "hora": time.strftime("%H:%M"),
+    }
+
+
+def pin_consola(raiz):
+    ruta = os.path.join(raiz, ".pin")
+    if not os.path.exists(ruta):
+        with open(ruta, "w") as f:
+            f.write(f"{secrets.randbelow(10**6):06d}")
+        os.chmod(ruta, 0o600)
+    return open(ruta).read().strip()
+
+
+ACCIONES = {
+    "log": None,   # se resuelve aparte
+    "actualizar": "sudo -n actualizar-studio 2>&1 | tail -20",
+    "gpu": "nvidia-smi",
+    "red": "nmcli dev status; echo; nmcli -f IN-USE,SSID,SIGNAL dev wifi | head -8",
+    "reconectar": "nmcli radio wifi off; sleep 2; nmcli radio wifi on; sleep 8; nmcli -t -f ACTIVE,SSID dev wifi | grep '^yes'",
+    "reiniciar_studio": None,
+    "reiniciar": "sudo -n systemctl reboot",
+    "apagar": "sudo -n systemctl poweroff",
+}
+
+
 def servir(raiz, puerto):
+    pin = pin_consola(raiz)
+    print(f"PIN de la consola del celular: {pin}  (también en ~/Studio/.pin)", flush=True)
+    fallos = {"n": 0, "hasta": 0.0}
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -151,6 +246,10 @@ def servir(raiz, puerto):
                 return self._archivo(os.path.join(AQUI, "web", "index.html"))
             if ruta == "/api/estado":
                 return self._json(catalogo(raiz))
+            if ruta == "/api/tiempos":
+                return self._json(tiempos(raiz))
+            if ruta == "/api/sistema":
+                return self._json(sistema(raiz))
             if ruta == "/api/tomas":
                 q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 return self._json(tomas(raiz, q.get("carpeta", [""])[0], q.get("numero", ["0"])[0]))
@@ -167,6 +266,39 @@ def servir(raiz, puerto):
                 datos = json.loads(self.rfile.read(largo) or b"{}")
             except ValueError:
                 return self._json({"error": "json"}, 400)
+            if self.path == "/api/accion":
+                a = datos.get("accion")
+                if a not in ACCIONES:
+                    return self._json({"error": "accion"}, 400)
+                if a == "log":
+                    salida = _correr(f"tail -n 40 {raiz}/studio.log; echo; echo '--- ComfyUI ---'; tail -n 15 {raiz}/comfyui.log")
+                    return self._json({"salida": salida})
+                if a == "reiniciar_studio":
+                    def reiniciar():
+                        time.sleep(1)
+                        os.execv(sys.executable, [sys.executable] + sys.argv)
+                    threading.Thread(target=reiniciar, daemon=True).start()
+                    return self._json({"salida": "Reiniciando Studio… (sigue donde quedó)"})
+                return self._json({"salida": _correr(ACCIONES[a], timeout=300)})
+            if self.path == "/api/consola":
+                if time.time() < fallos["hasta"]:
+                    return self._json({"error": "Demasiados intentos. Esperá unos minutos."}, 429)
+                if not hmac.compare_digest(str(datos.get("pin", "")), pin):
+                    fallos["n"] += 1
+                    if fallos["n"] >= 5:
+                        fallos.update({"n": 0, "hasta": time.time() + 600})
+                    return self._json({"error": "PIN incorrecto"}, 403)
+                fallos["n"] = 0
+                cmd = str(datos.get("cmd", "")).strip()
+                if not cmd:
+                    return self._json({"salida": ""})
+                try:
+                    r = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True, timeout=120,
+                                       cwd=os.path.expanduser("~"))
+                    salida = (r.stdout + r.stderr)[-20000:] or f"(sin salida, código {r.returncode})"
+                except subprocess.TimeoutExpired:
+                    salida = "(cortado: tardó más de 2 minutos)"
+                return self._json({"salida": salida})
             if self.path == "/api/pausa":
                 marca = os.path.join(raiz, "pausa")
                 if datos.get("valor"):

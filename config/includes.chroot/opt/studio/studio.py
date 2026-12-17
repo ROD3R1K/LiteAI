@@ -77,13 +77,40 @@ class Progreso:
     def __init__(self):
         self.d = {"activo": False}
         self.ruta = os.path.join(RAIZ, "progreso.json")
+        self.fase, self.fase_ini = None, 0.0
+
+    # --- Registro de tiempos: ~/Studio/tiempos.jsonl, una línea por fase terminada y una "TOTAL" por trabajo ---
+    def _anotar(self, fase, seg, fin="ok"):
+        d = self.d
+        r = {"t": round(time.time()), "fecha": time.strftime("%Y-%m-%d %H:%M"), "trabajo": d.get("trabajo"),
+             "carpeta": d.get("carpeta"), "numero": d.get("numero"), "fase": fase, "seg": round(seg), "fin": fin}
+        try:
+            with open(os.path.join(RAIZ, "tiempos.jsonl"), "a", encoding="utf-8") as f:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
+    def _cerrar_fase(self, fin="ok"):
+        if self.fase and self.d.get("activo"):
+            self._anotar(self.fase, time.time() - self.fase_ini, fin)
+        self.fase = None
+
+    def _cerrar_trabajo(self, fin):
+        if self.d.get("activo"):
+            self._cerrar_fase(fin)
+            self._anotar("TOTAL", time.time() - self.d.get("inicio", time.time()), fin)
 
     def empezar(self, trabajo, carpeta=None, numero=None):
+        self._cerrar_trabajo("interrumpido")
         self.d = {"activo": True, "trabajo": trabajo, "carpeta": carpeta, "numero": numero, "etapa": "",
                   "detalle": "", "i": 0, "n": 1, "paso": [0, 0], "inicio": time.time(), "vista": None}
         self._guardar()
 
     def etapa(self, clave, i=0, n=1, detalle=""):
+        fase = "personajes" if clave == "escenas" and detalle.startswith("Diseñando") else clave
+        if fase != self.fase:
+            self._cerrar_fase()
+            self.fase, self.fase_ini = fase, time.time()
         self.d.update({"etapa": clave, "nombre_etapa": NOMBRES_ETAPA.get(clave, clave), "i": i, "n": max(n, 1),
                        "detalle": detalle, "paso": [0, 0]})
         self._guardar()
@@ -98,6 +125,8 @@ class Progreso:
             self._guardar()
 
     def terminar(self, texto="Esperando"):
+        fin = {"Esperando": "ok", "Cancelado": "cancelado", "Detenido": "detenido"}.get(texto, "error")
+        self._cerrar_trabajo(fin)
         self.d = {"activo": False, "trabajo": texto}
         self._guardar()
 
