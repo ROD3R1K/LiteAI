@@ -64,6 +64,14 @@ elif [ -n "$VIEJO" ] && [ -d "$VIEJO/rw" ]; then
   cp -a --preserve=all "$VIEJO/rw" "$NUEVO/rw"
 fi
 echo "/ union" > "$NUEVO/persistence.conf"
+# Memoria de reserva (swap) de 8 GB en el disco interno: con 8 GB de RAM, Gemma + ComfyUI no entran juntos
+if [ ! -f "$NUEVO/swapfile" ]; then
+  fallocate -l 8G "$NUEVO/swapfile" && chmod 600 "$NUEVO/swapfile" && mkswap -q "$NUEVO/swapfile"
+fi
+mkdir -p "$NUEVO/rw/etc"
+[ -f "$NUEVO/rw/etc/fstab" ] || cp /etc/fstab "$NUEVO/rw/etc/fstab"
+grep -q swapfile "$NUEVO/rw/etc/fstab" || \
+  echo "/run/live/persistence/$(basename "$PART")/swapfile none swap nofail,pri=10 0 0" >> "$NUEVO/rw/etc/fstab"
 sync
 umount "$NUEVO"
 

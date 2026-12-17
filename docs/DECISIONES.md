@@ -86,3 +86,7 @@ que corra ~/.bash_profile, así que nuestro menú (escritorio / servidor / termi
 Triton (lo usa PyTorch/ComfyUI en la GPU) compila un pequeño módulo en C la primera vez: sin `python3-dev`
 (Python.h) y gcc falla con "returned non-zero exit status 1" en triton/backends/nvidia/driver.c. Además CUDA necesita
 el módulo `nvidia-current-uvm` cargado (etc/modules-load.d/nvidia-uvm.conf); si no, "CUDA unknown error".
+
+## Swap de 8 GB en el disco interno
+En la notebook real (8 GB) el kernel mató un proceso por falta de memoria al pasar de ComfyUI a Gemma (Ollama).
+preparar-disco ahora crea /swapfile (8 GB) en LITEAI-DATOS y lo agrega al fstab persistente (pri=10, debajo de zram).
