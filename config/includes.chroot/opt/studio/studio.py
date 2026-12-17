@@ -493,6 +493,15 @@ class Studio:
                     if v["carpeta"] != t["elegida"]:
                         shutil.rmtree(v["carpeta"], ignore_errors=True)
                 t["versiones"] = [v for v in t.get("versiones", []) if v["carpeta"] == t["elegida"]]
+            if self.cfg.get("compactar_tomas", True):   # PNG → video casi sin pérdida: ~10 veces menos espacio
+                ahorro = 0
+                for t in tomas:
+                    try:
+                        ahorro += montaje.compactar(t["elegida"], fps)
+                    except Exception as e:
+                        log(f"  no se pudo compactar {t['elegida']}: {e}")
+                if ahorro:
+                    log(f"Tomas compactadas: {ahorro // 1048576} MB liberados")
             c.update({"estado": "listo", "video": final, "duracion": round(montaje.duracion(final), 1),
                       "terminado": time.time(), "version": c.get("version", 0) + 1})
             c["tiempos"]["montaje"] = round(time.time() - t3)

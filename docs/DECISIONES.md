@@ -117,3 +117,9 @@ Wan 2.2 5B falla en efectos sutiles y movimientos de cámara combinados. Antes d
 reescribe el "movimiento" de las tomas que el crítico bajó de la nota mínima, usando lo que dijo el crítico: una
 sola acción física visible y como mucho un movimiento de cámara simple (`director.simplificar`). El original queda
 en `movimiento_original`. Se desactiva con `"simplificar_al_reintentar": false`.
+
+## Tomas compactadas (espacio en disco)
+Wan guarda cada toma como ~80–120 PNG de 704×1280 (~1 MB c/u): un capítulo dejaba ~1,5 GB en disco. Al terminar
+el montaje, cada toma elegida se guarda como toma.mp4 (x264 CRF 12, casi sin pérdida) y se borran los PNG:
+~10 veces menos. `cuadros_a_video` usa toma.mp4 si no hay PNG, así que reeditar sigue funcionando.
+Se desactiva con `"compactar_tomas": false`.

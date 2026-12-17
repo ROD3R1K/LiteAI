@@ -22,6 +22,7 @@
   "nota_minima": 6,
   "revisar_con_critico": true,
   "simplificar_al_reintentar": true,
+  "compactar_tomas": true,
 
   "modelos": {
     "imagen": "flux-2-klein-4b-Q5_K_M.gguf",

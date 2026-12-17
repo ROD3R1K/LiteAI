@@ -7,7 +7,7 @@
 - Subtítulos de 1–2 palabras que saltan, en amarillo cuando se grita, y barra de progreso abajo.
 - Cierre con "CONTINUARÁ..." (o "FIN"), música que baja sola cuando hablan y volumen normalizado.
 """
-import glob, os, random, subprocess
+import glob, os, random, shutil, subprocess
 
 FUENTE = "DejaVu Sans"
 LEAD, GAP, COLA = 0.1, 0.08, 0.3          # segundos: antes de la 1.ª frase, entre frases, después
@@ -35,8 +35,31 @@ def duracion_toma(voces, intensidad=3):
 
 
 def cuadros_a_video(carpeta, salida, fps):
+    compacto = os.path.join(carpeta, "toma.mp4")
+    if not os.path.exists(os.path.join(carpeta, "00001.png")) and os.path.exists(compacto):
+        shutil.copyfile(compacto, salida)   # toma ya compactada: los cuadros se guardaron como video
+        return
     ff("-framerate", str(fps), "-i", os.path.join(carpeta, "%05d.png"),
        "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", salida)
+
+
+def compactar(carpeta, fps):
+    """Guarda los cuadros PNG de una toma como un video casi sin pérdida y borra los PNG (~1,5 GB → ~120 MB por
+    capítulo). La toma se puede seguir reeditando; solo el crítico necesita los PNG, y él ya la revisó."""
+    pngs = sorted(glob.glob(os.path.join(carpeta, "*.png")))
+    compacto = os.path.join(carpeta, "toma.mp4")
+    if not pngs or os.path.exists(compacto):
+        return 0
+    antes = sum(os.path.getsize(p) for p in pngs)
+    ff("-framerate", str(fps), "-i", os.path.join(carpeta, "%05d.png"),
+       "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", compacto + ".tmp.mp4")
+    if os.path.getsize(compacto + ".tmp.mp4") < 1000:
+        os.remove(compacto + ".tmp.mp4")
+        return 0
+    os.replace(compacto + ".tmp.mp4", compacto)
+    for f in pngs + glob.glob(os.path.join(carpeta, "*_rev.jpg")):
+        os.remove(f)
+    return antes - os.path.getsize(compacto)
 
 
 def ajustar_voz(entrada, salida, tono):

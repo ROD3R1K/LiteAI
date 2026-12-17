@@ -477,7 +477,8 @@ async function verSistema() {
 }
 async function accion(a, pregunta) {
   if (pregunta && !confirm(pregunta)) return;
-  $("salida").textContent = "…";
+  $("salida").textContent = "Trabajando… (puede tardar hasta un minuto)";
+  $("salida").scrollIntoView({ behavior: "smooth", block: "center" });
   try {
     const r = await (await fetch("/api/accion", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: a }) })).json();
     $("salida").textContent = r.salida ?? r.error ?? "";
@@ -486,6 +487,7 @@ async function accion(a, pregunta) {
 async function consola() {
   const pin = $("pin").value.trim(), cmd = $("cmd").value;
   $("salida").textContent = "$ " + cmd + "\n…";
+  $("salida").scrollIntoView({ behavior: "smooth", block: "center" });
   const r = await (await fetch("/api/consola", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin, cmd }) })).json();
   if (!r.error) { try { localStorage.setItem("pin", pin); } catch (e) {} pinGuardado = pin; }
   $("salida").textContent = "$ " + cmd + "\n" + (r.salida ?? r.error);
