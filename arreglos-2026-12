@@ -21,6 +21,13 @@ fi
 # 2. Wi-Fi Realtek sin ahorro de energía
 curl -fsSL -o /etc/modprobe.d/rtw89.conf "$R/etc/modprobe.d/rtw89.conf" && ok "Wi-Fi (se aplica al reiniciar)"
 
+# 2b. Wi-Fi: reintentar conectar para siempre y sin ahorro de energía
+mkdir -p /etc/NetworkManager/conf.d
+curl -fsSL -o /etc/NetworkManager/conf.d/liteai-reconectar.conf "$R/etc/NetworkManager/conf.d/liteai-reconectar.conf" && \
+  for c in $(nmcli -g UUID,TYPE connection show | awk -F: '$2 ~ /wireless/{print $1}'); do
+    nmcli connection modify "$c" connection.autoconnect yes connection.autoconnect-retries 0
+  done && ok "Wi-Fi reconecta solo"
+
 # 3. Módulo de memoria de CUDA al arrancar
 echo nvidia-current-uvm > /etc/modules-load.d/nvidia-uvm.conf && modprobe nvidia-current-uvm 2>/dev/null; ok "CUDA uvm"
 
