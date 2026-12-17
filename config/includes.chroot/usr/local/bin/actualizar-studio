@@ -1,0 +1,15 @@
+#!/bin/bash
+# Baja la última versión de Studio (/opt/studio) desde GitHub. No toca series, modelos ni configuración tuya.
+# Uso: curl -fsSL https://raw.githubusercontent.com/ROD3R1K/LiteAI/main/actualizar-studio | sudo bash
+set -e
+V=${1:-main}
+R="https://raw.githubusercontent.com/ROD3R1K/LiteAI/$V/config/includes.chroot/opt/studio"
+for f in studio.py director.py workflows.py clientes.py voces.py montaje.py loras.py web.py \
+         estilos.json catalogo_loras.json parche_gguf.py web/index.html; do
+  mkdir -p "/opt/studio/$(dirname "$f")"
+  curl -fsSL -o "/opt/studio/$f.nuevo" "$R/$f" && mv "/opt/studio/$f.nuevo" "/opt/studio/$f" && echo "  OK  $f"
+done
+curl -fsSL -o /usr/local/bin/actualizar-studio "https://raw.githubusercontent.com/ROD3R1K/LiteAI/$V/actualizar-studio" && chmod +x /usr/local/bin/actualizar-studio
+echo
+echo "Listo. Si Studio está abierto: Ctrl+C y vuelve a escribir 'studio' (sigue donde quedó)."
+echo "La próxima vez alcanza con escribir: sudo actualizar-studio"
