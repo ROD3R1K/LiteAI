@@ -9,6 +9,12 @@ for f in studio.py director.py workflows.py clientes.py voces.py montaje.py lora
   mkdir -p "/opt/studio/$(dirname "$f")"
   curl -fsSL -o "/opt/studio/$f.nuevo" "$R/$f" && mv "/opt/studio/$f.nuevo" "/opt/studio/$f" && echo "  OK  $f"
 done
+# Arreglo 2026-12: que los comandos de la consola del celular no abran el menú de arranque
+for bp in /home/*/.bash_profile /etc/skel/.bash_profile; do
+  [ -f "$bp" ] && grep -q 'tty)" = "/dev/tty1"' "$bp" && ! grep -q LITEAI_SIN_MENU "$bp" && \
+    sed -i 's|if \[ -z "\$DISPLAY" \] && \[ "\$(tty)" = "/dev/tty1" \]; then|if [ -z "$DISPLAY" ] \&\& [ -z "$LITEAI_SIN_MENU" ] \&\& [ -t 0 ] \&\& [ "$(tty)" = "/dev/tty1" ]; then|' "$bp" && \
+    echo "  OK  $bp"
+done
 curl -fsSL -o /usr/local/bin/actualizar-studio "https://raw.githubusercontent.com/ROD3R1K/LiteAI/$V/actualizar-studio" && chmod +x /usr/local/bin/actualizar-studio
 echo
 echo "Listo. Si Studio está abierto: Ctrl+C y vuelve a escribir 'studio' (sigue donde quedó)."

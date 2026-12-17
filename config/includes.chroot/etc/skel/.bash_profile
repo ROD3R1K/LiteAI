@@ -1,7 +1,7 @@
 # Al iniciar en la pantalla 1: elegir escritorio o modo servidor
 [ -f ~/.bashrc ] && . ~/.bashrc
 
-if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+if [ -z "$DISPLAY" ] && [ -z "$LITEAI_SIN_MENU" ] && [ -t 0 ] && [ "$(tty)" = "/dev/tty1" ]; then
   clear
   echo "=============================================="
   echo "   LiteAI"

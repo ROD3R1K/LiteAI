@@ -181,7 +181,8 @@ def tiempos(raiz):
 # ---------------- Sistema y consola ----------------
 def _correr(cmd, timeout=10):
     try:
-        r = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True, timeout=timeout,
+                           stdin=subprocess.DEVNULL, start_new_session=True)
         return (r.stdout + r.stderr).strip()
     except Exception as e:
         return f"({e})"
@@ -339,8 +340,11 @@ def servir(raiz, puerto):
                 if not cmd:
                     return self._json({"salida": ""})
                 try:
-                    r = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True, timeout=120,
-                                       cwd=os.path.expanduser("~"))
+                    # Sin terminal y sin login: si no, ~/.bash_profile cree que está en la pantalla 1 y abre el escritorio
+                    entorno = dict(os.environ, LITEAI_SIN_MENU="1", TERM="dumb")
+                    r = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, timeout=120,
+                                       cwd=os.path.expanduser("~"), stdin=subprocess.DEVNULL,
+                                       start_new_session=True, env=entorno)
                     salida = (r.stdout + r.stderr)[-20000:] or f"(sin salida, código {r.returncode})"
                 except subprocess.TimeoutExpired:
                     salida = "(cortado: tardó más de 2 minutos)"

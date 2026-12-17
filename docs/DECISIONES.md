@@ -123,3 +123,9 @@ Wan guarda cada toma como ~80–120 PNG de 704×1280 (~1 MB c/u): un capítulo d
 el montaje, cada toma elegida se guarda como toma.mp4 (x264 CRF 12, casi sin pérdida) y se borran los PNG:
 ~10 veces menos. `cuadros_a_video` usa toma.mp4 si no hay PNG, así que reeditar sigue funcionando.
 Se desactiva con `"compactar_tomas": false`.
+
+## Bug: la consola del celular abría el escritorio
+Los comandos de la consola corrían con `bash -l` heredando la terminal de la pantalla 1: ~/.bash_profile creía
+estar en tty1, mostraba el menú y a los 5 s hacía `startx`. Ahora se corren con `bash -c`, sin terminal
+(stdin=/dev/null, sesión nueva) y con LITEAI_SIN_MENU=1; el menú además exige `[ -t 0 ]`. actualizar-studio
+corrige el ~/.bash_profile ya instalado.
