@@ -1,6 +1,7 @@
 #!/bin/bash
 # Diagnóstico: ¿qué parte del filtro de edición cuelga a ffmpeg en esta máquina?
 # Uso (sin sudo): curl -fsSL https://raw.githubusercontent.com/ROD3R1K/LiteAI/main/diag-montaje | bash
+export LC_ALL=C
 # 1) mata los ffmpeg huérfanos (de reinicios anteriores de Studio)
 for p in $(pgrep -x ffmpeg); do [ "$(ps -o ppid= -p "$p" | tr -d ' ')" = 1 ] && kill "$p" && echo "matado ffmpeg huérfano $p"; done
 ffmpeg -version | head -1
