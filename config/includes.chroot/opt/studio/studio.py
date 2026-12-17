@@ -360,6 +360,24 @@ class Studio:
                 pendientes = [i for i, t in enumerate(tomas)
                               if (t.get("nota") is None or t["nota"] < minima)
                               and len(t.get("versiones", [])) == ronda]
+                if pendientes and ronda > 0 and self.cfg.get("simplificar_al_reintentar", True):
+                    # Antes de reintentar, el director reescribe más simple lo que el crítico marcó como fallido
+                    self.prog.etapa("critica", 0, 1, "El director simplifica las tomas flojas")
+                    self.pensar()
+                    for i in pendientes:
+                        t = tomas[i]
+                        if t.get("simplificada_ronda") == ronda:
+                            continue
+                        problemas = next((v.get("problemas") for v in reversed(t.get("versiones", []))
+                                          if v.get("problemas")), "no se ve lo pedido")
+                        try:
+                            nuevo = director.simplificar(self.llm, t, problemas)
+                            t.setdefault("movimiento_original", t["movimiento"])
+                            t["movimiento"], t["simplificada_ronda"] = nuevo, ronda
+                            log(f"  toma {i + 1}: nuevo movimiento → {nuevo}")
+                        except Exception as e:
+                            log(f"  toma {i + 1}: no se pudo simplificar ({e}); se reintenta igual")
+                    guardar(ruta_estado, c)
                 if pendientes:
                     log(f"Animando {len(pendientes)} tomas (ronda {ronda + 1})")
                     self.comfy.asegurar()
@@ -523,7 +541,7 @@ class Studio:
                 t = c["tomas"][i]
                 for v in t.get("versiones", []):
                     shutil.rmtree(v["carpeta"], ignore_errors=True)
-                for k in ("versiones", "nota", "elegida"):
+                for k in ("versiones", "nota", "elegida", "simplificada_ronda"):
                     t.pop(k, None)
                 if con_imagen:
                     try:

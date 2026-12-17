@@ -111,3 +111,9 @@ Cada capítulo terminado muestra cuánto ocupa y dos botones: 🧹 Liberar espac
 queda el video, ya no se puede reeditar) y 🗑 Borrar de la PC (también el video, después de descargarlo).
 Siempre se conservan capitulo.json y la miniatura, y nunca se tocan personajes/ ni serie.json: la serie sigue
 y el director no pierde la historia. No se puede limpiar el capítulo que se está generando.
+
+## Reintentos con toma simplificada
+Wan 2.2 5B falla en efectos sutiles y movimientos de cámara combinados. Antes de cada ronda de reintento, Gemma
+reescribe el "movimiento" de las tomas que el crítico bajó de la nota mínima, usando lo que dijo el crítico: una
+sola acción física visible y como mucho un movimiento de cámara simple (`director.simplificar`). El original queda
+en `movimiento_original`. Se desactiva con `"simplificar_al_reintentar": false`.

@@ -159,6 +159,24 @@ def escribir_capitulo(llm, cfg, serie, numero, resumenes, efectos=None):
     return cap
 
 
+ESQ_SIMPLIFICAR = {"type": "object", "required": ["movimiento"], "properties": {"movimiento": _txt}}
+
+
+def simplificar(llm, toma, problemas):
+    """Reescribe el movimiento de una toma que salió mal, más simple, para el siguiente intento."""
+    return llm.json(
+        "Eres un director de animación que conoce los límites de los modelos de video por IA. Respondes solo JSON.",
+        (f"Una toma de video generada por IA no salió bien. La imagen inicial es: {toma['imagen']}. "
+         f"El movimiento pedido era: {toma['movimiento']}. El supervisor de calidad dijo: {problemas}. "
+         "El modelo de video (Wan 2.2 5B) anima bien acciones físicas simples y claras, pero falla con efectos "
+         "sutiles, transformaciones conceptuales y movimientos de cámara complejos o combinados. "
+         "Reescribe 'movimiento' en inglés, en una o dos frases cortas, para que se vea claramente en pantalla y "
+         "conserve la intención de la historia: usa una sola acción física visible (gestos, giros, brillos, "
+         "temblores, partículas, expresión de la cara) y, si hace falta cámara, solo una: static, slow push-in o "
+         "slow pan. No cambies personajes ni lugar."),
+        ESQ_SIMPLIFICAR, temperatura=0.4)["movimiento"]
+
+
 def criticar(llm, toma, cuadros):
     return llm.json(
         "Eres un supervisor de calidad de animación 3D. Respondes solo JSON.",
