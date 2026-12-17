@@ -59,7 +59,7 @@ fi
 printf 'spacy<4\nthinc<9\ntransformers<5\n' > /tmp/studio-restricciones.txt
 "$V/bin/pip" install -q --upgrade pip
 "$V/bin/pip" install -q torch --index-url https://download.pytorch.org/whl/cpu
-"$V/bin/pip" install -q -c /tmp/studio-restricciones.txt kokoro soundfile espeakng-loader websocket-client
+"$V/bin/pip" install -q --ignore-requires-python --only-binary=numpy -c /tmp/studio-restricciones.txt "kokoro>=0.9.4" soundfile espeakng-loader websocket-client
 echo "Probando voces..."
 "$V/bin/python" -c "
 import sys; sys.path.insert(0,'/opt/studio'); import voces

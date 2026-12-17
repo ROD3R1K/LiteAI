@@ -71,3 +71,8 @@ los *Recommends* de cada paquete clave (red, audio, sonido, energía) o no desac
 En el hardware real, el initrd del live carga `nouveau` antes que `nvidia-current`, que entonces no puede tomar la GPU
 ("GPU is already bound to nouveau"). Solución: `modprobe.blacklist=nouveau nouveau.modeset=0` en la línea de arranque
 (auto/config). Ojo: en Debian el módulo se llama `nvidia-current`, así que `modprobe nvidia` dice "not found" aunque esté.
+
+## Kokoro en Python 3.13 (Debian trixie)
+kokoro 0.9.x declara `Requires-Python <3.13`, así que pip cae a kokoro 0.7.16, que fija `numpy==1.26.4` (sin wheel
+para 3.13: intenta compilarlo y falla sin python3-dev). Solución probada: `pip install --ignore-requires-python
+--only-binary=numpy "kokoro>=0.9.4"` → kokoro/misaki 0.9.4 con numpy 2.x funcionan bien en 3.13.
