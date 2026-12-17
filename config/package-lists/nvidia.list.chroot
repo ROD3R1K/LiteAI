@@ -5,3 +5,4 @@ nvidia-smi
 firmware-nvidia-gsp
 libcuda1
 libnvidia-ptxjitcompiler1
+nvidia-modprobe
