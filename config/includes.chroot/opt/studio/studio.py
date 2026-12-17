@@ -173,9 +173,9 @@ class Studio:
         guardar(os.path.join(RAIZ, "memoria.json"), m)
 
     def pensar(self):
-        """Antes de usar al director, se vacía la placa de video."""
+        """Antes de usar al director se cierra ComfyUI: por turnos, nunca los dos juntos en la RAM."""
         self.verificar()
-        self.comfy.liberar()
+        self.comfy.detener()
         self.llm.asegurar()
 
     def subir(self, ruta):

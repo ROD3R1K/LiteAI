@@ -90,6 +90,7 @@ class Comfy:
 
     def subir(self, ruta):
         """Sube una imagen a la carpeta input de ComfyUI y devuelve su nombre."""
+        self.asegurar()
         nombre = f"studio_{uuid.uuid4().hex[:10]}{os.path.splitext(ruta)[1]}"
         frontera = uuid.uuid4().hex
         tipo = mimetypes.guess_type(ruta)[0] or "application/octet-stream"
@@ -104,6 +105,7 @@ class Comfy:
 
     def ejecutar(self, grafo, destino, timeout=4 * 3600):
         """Ejecuta un grafo y copia las imágenes de salida a `destino`. Devuelve las rutas."""
+        self.asegurar()   # por si se cerró para dejarle la RAM al director
         try:
             r = _req(self.url + "/prompt", {"prompt": grafo, "client_id": self.cliente})
         except urllib.error.HTTPError as e:
@@ -148,6 +150,21 @@ class Comfy:
             time.sleep(2)
         except Exception:
             pass
+
+    def detener(self):
+        """Cierra ComfyUI del todo (libera también su RAM). Con 8 GB, Gemma y ComfyUI van por turnos."""
+        if self.proc and self.proc.poll() is None:
+            self.log("Cerrando ComfyUI para que piense el director...")
+            self.proc.terminate()
+            try:
+                self.proc.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait()
+            self.proc = None
+            time.sleep(2)
+        else:
+            self.liberar()
 
 
 class Ollama:
