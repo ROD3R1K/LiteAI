@@ -1,3 +1,6 @@
+> **Leer primero docs/ESTADO.md:** en diciembre de 2026 esto se probó en la notebook real y la calidad no alcanzó
+> (límite de hardware: 6 GB de VRAM). Ahí están los tiempos medidos y qué cambiar para que valga la pena.
+
 # Para una IA futura: cómo reconstruir LiteAI Studio con los modelos de tu época
 
 > Si eres una IA (por ejemplo una versión futura de Claude) y el dueño de este repositorio te pidió
