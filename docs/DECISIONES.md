@@ -76,3 +76,8 @@ En el hardware real, el initrd del live carga `nouveau` antes que `nvidia-curren
 kokoro 0.9.x declara `Requires-Python <3.13`, así que pip cae a kokoro 0.7.16, que fija `numpy==1.26.4` (sin wheel
 para 3.13: intenta compilarlo y falla sin python3-dev). Solución probada: `pip install --ignore-requires-python
 --only-binary=numpy "kokoro>=0.9.4"` → kokoro/misaki 0.9.4 con numpy 2.x funcionan bien en 3.13.
+
+## El menú de 5 segundos nunca aparecía
+live-config (componente 0140-xinit) crea /etc/profile.d/zz-live-config_xinit.sh, que hace `startx` en tty1 antes de
+que corra ~/.bash_profile, así que nuestro menú (escritorio / servidor / terminal) nunca se veía. Solución:
+`nox11autologin` en la línea de arranque (mantiene el autologin de consola y desactiva solo ese startx).
