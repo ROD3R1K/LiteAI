@@ -143,3 +143,22 @@ ffmpeg heredaba la terminal de la pantalla 1 como entrada: después de que se ab
 reinicios por execv, quedaba girando leyendo esa terminal. El mismo comando con -nostdin tarda 0,9 s.
 Arreglo: ff() usa -nostdin + stdin=/dev/null + timeout de 30 min; ComfyUI, Ollama y ffprobe también arrancan con
 stdin=/dev/null. "Reiniciar Studio" ahora termina los procesos hijos antes del execv (antes quedaban huérfanos).
+
+## Capítulos con historia (después de ver el primero real)
+El primer capítulo real salió de 32 s con 14 tomas de <2 s y diálogos de una palabra ("Son", "Allí"): no se
+entendía nada. Comparado con una microserie de referencia (49 s, ~11 planos de 4–5 s, frases completas, cartel del
+lugar, acciones físicas claras), el director ahora pide 8–11 tomas de 4–7 s, 1–2 frases completas por toma
+(≤ ~15 palabras), conflicto en la primera frase, `cartel_lugar`, una acción física visible por toma y `emocion` por
+frase. `limpiar_texto` borra indicaciones como "(susurro)" que se leían en voz alta. Subtítulos por frase
+(1–2 renglones) en vez de palabra por palabra. Tomas: mínimo 3,5 s, máximo 7 s (video de 5 s = 121 cuadros).
+
+## Actor de voz: Chatterbox Multilingual (MIT)
+Kokoro suena a lector de texto. Chatterbox Multilingual 0.5B (ResembleAI, MIT, pip chatterbox-tts 0.1.7) habla
+español con control de emoción (exaggeration / cfg_weight) e imita una muestra de voz. Cada personaje tiene una
+muestra hecha con Kokoro + su tono (personajes/<id>_voz.wav); el actor la imita y actúa cada frase según `emocion`
+(EMO en voz_chatterbox.py). Corre en ~/Studio/.venv-voz con torch de CPU (~25 s por frase en 2 núcleos; el i5
+de 8 núcleos es más rápido) para no pelear por la VRAM ni por versiones con ComfyUI/Kokoro (pide transformers 5.2,
+Kokoro necesita <5). Si no está instalado o falla, cada frase cae a Kokoro. `"motor_voz": "kokoro"` lo desactiva.
+Instalación: instalar-voz (también desde ⚙ Sistema → 🎙 Instalar actor de voz, en segundo plano).
+El pip pinnea torch==2.6 y gradio: se instala con --no-deps y la lista mínima (probado con torch 2.16 CPU, py3.13).
+Hay finetune LatAm (es-mx-latam) pero sin loader en el paquete: pendiente.

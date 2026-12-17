@@ -230,6 +230,11 @@ ACCIONES = {
     "red": "nmcli dev status; echo; nmcli -f IN-USE,SSID,SIGNAL dev wifi | head -8",
     "reconectar": "nmcli radio wifi off; sleep 2; nmcli radio wifi on; sleep 8; nmcli -t -f ACTIVE,SSID dev wifi | grep '^yes'",
     "reiniciar_studio": None,
+    "instalar_voz": ("command -v instalar-voz >/dev/null || { echo 'Primero tocá Actualizar Studio'; exit; }; "
+                     "nohup instalar-voz > ~/Studio/instalar-voz.log 2>&1 < /dev/null & sleep 1; "
+                     "echo 'Instalando el actor de voz en segundo plano (~4 GB, puede tardar bastante con tu Wi-Fi).'; "
+                     "echo 'Tocá «Ver instalación de voz» para ver cómo va. Studio sigue generando mientras tanto.'"),
+    "ver_instalacion": "tail -n 12 ~/Studio/instalar-voz.log 2>/dev/null || echo 'Todavía no se empezó a instalar'",
     "reiniciar": "sudo -n systemctl reboot",
     "apagar": "sudo -n systemctl poweroff",
 }

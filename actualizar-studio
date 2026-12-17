@@ -5,7 +5,7 @@ set -e
 V=${1:-main}
 R="https://raw.githubusercontent.com/ROD3R1K/LiteAI/$V/config/includes.chroot/opt/studio"
 for f in studio.py director.py workflows.py clientes.py voces.py montaje.py loras.py web.py \
-         estilos.json catalogo_loras.json parche_gguf.py web/index.html; do
+         estilos.json catalogo_loras.json parche_gguf.py voz_chatterbox.py web/index.html; do
   mkdir -p "/opt/studio/$(dirname "$f")"
   curl -fsSL -o "/opt/studio/$f.nuevo" "$R/$f" && mv "/opt/studio/$f.nuevo" "/opt/studio/$f" && echo "  OK  $f"
 done
@@ -14,6 +14,10 @@ for bp in /home/*/.bash_profile /etc/skel/.bash_profile; do
   [ -f "$bp" ] && grep -q 'tty)" = "/dev/tty1"' "$bp" && ! grep -q LITEAI_SIN_MENU "$bp" && \
     sed -i 's|if \[ -z "\$DISPLAY" \] && \[ "\$(tty)" = "/dev/tty1" \]; then|if [ -z "$DISPLAY" ] \&\& [ -z "$LITEAI_SIN_MENU" ] \&\& [ -t 0 ] \&\& [ "$(tty)" = "/dev/tty1" ]; then|' "$bp" && \
     echo "  OK  $bp"
+done
+for f in instalar-voz pasar-al-celular; do
+  curl -fsSL -o "/usr/local/bin/.$f.nuevo" "https://raw.githubusercontent.com/ROD3R1K/LiteAI/$V/config/includes.chroot/usr/local/bin/$f" && \
+    chmod +x "/usr/local/bin/.$f.nuevo" && mv "/usr/local/bin/.$f.nuevo" "/usr/local/bin/$f"
 done
 # Se reemplaza a sí mismo con mv (archivo nuevo): bash sigue leyendo el viejo sin mezclar líneas
 curl -fsSL -o /usr/local/bin/.actualizar-studio.nuevo "https://raw.githubusercontent.com/ROD3R1K/LiteAI/$V/actualizar-studio" && \

@@ -13,6 +13,10 @@ os.environ["HOME"] = "/tmp/simulacion-studio"; shutil.rmtree(os.environ["HOME"],
 os.makedirs(os.environ["HOME"] + "/IA/ComfyUI/models/loras")
 ESCENA = "/tmp/simulacion-escena.png"
 subprocess.run(["ffmpeg","-loglevel","error","-y","-f","lavfi","-i","testsrc2=s=704x1280","-frames:v","1",ESCENA],check=True)
+if os.environ.get("ACTOR_PY"):   # para probar el actor de voz: ruta a un python con chatterbox
+    os.makedirs(os.environ["HOME"] + "/Studio/.venv-voz/bin")
+    envoltorio = os.environ["HOME"] + "/Studio/.venv-voz/bin/python"
+    open(envoltorio, "w").write(f'#!/bin/sh\nexec {os.environ["ACTOR_PY"]} "$@"\n'); os.chmod(envoltorio, 0o755)
 sys.path.insert(0, STUDIO)
 import studio, clientes, director, loras
 random.seed(3)
@@ -26,12 +30,12 @@ def fake_json(self, sistema, usuario, esquema, imagenes=(), temperatura=0.9, int
     req=esquema["required"]; llamadas.append((req[0], json.dumps(esquema)))
     if "ideas" in req: return {"ideas":[{"titulo":f"Idea {i}","premisa":"p","gancho":"g","puntaje_gancho":i} for i in range(5)]}
     if "personajes" in req: return {"titulo":"La Tostadora Rebelde","sinopsis":"Una tostadora quiere ser chef.","genero":"comedia",
-        "prompt_portada":"poster","personajes":[{"id":"tosty","nombre":"Tosty","descripcion_visual":"red toaster","personalidad":"terca","voz_genero":"femenina","voz_edad":"joven"},
-        {"id":"licu","nombre":"Licu","descripcion_visual":"blender","personalidad":"celoso","voz_genero":"masculina","voz_edad":"mayor"}],
+        "prompt_portada":"poster","personajes":[{"id":"tosty","nombre":"Tosty","descripcion_visual":"red toaster","personalidad":"terca","voz_genero":"femenina","voz_edad":"joven","voz_estilo":"chillona"},
+        {"id":"licu","nombre":"Licu","descripcion_visual":"blender","personalidad":"celoso","voz_genero":"masculina","voz_edad":"mayor","voz_estilo":"grave"}],
         "capitulos":[{"numero":i,"idea":f"idea {i}"} for i in range(1,4)]}
-    if "tomas" in req: return {"titulo":"El gran incendio","descripcion":"Tosty quema la cocina.","resumen":"Tosty quemó todo.",
+    if "tomas" in req: return {"titulo":"El gran incendio","descripcion":"Tosty quema la cocina.","resumen":"Tosty quemó todo.","cartel_lugar":"La Cocina Real",
         "tomas":[{"personajes":["tosty","licu"],"lugar":"kitchen","plano":"plano medio","imagen":"a toaster","movimiento":"jumps","intensidad":inten,"efecto":ef,
-                  "dialogo":dl} for inten,dl,ef in [(3,[{"personaje":"tosty","texto":"Hoy cocino yo."}],"ninguno"),(5,[{"personaje":"licu","texto":"¡Quemaste todo!"}],"aplastar"),(4,[{"personaje":"licu","texto":"¡Fuera!"}],"inventado")]]}
+                  "dialogo":dl} for inten,dl,ef in [(3,[{"personaje":"tosty","texto":"(susurro) Hoy cocino yo, y nadie me lo va a impedir.","emocion":"orgulloso"}],"ninguno"),(5,[{"personaje":"licu","texto":"Licu: ¡Quemaste toda la cocina, otra vez!","emocion":"gritando"}],"aplastar"),(4,[{"personaje":"licu","texto":"¡Fuera de aquí ahora mismo!","emocion":"enojado"}],"inventado")]]}
     if "nota" in req: return {"nota":8,"problemas":""}
 clientes.Ollama.json=fake_json; clientes.Ollama.asegurar=lambda self: None
 grafos=[]

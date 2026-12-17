@@ -66,6 +66,9 @@ import sys; sys.path.insert(0,'/opt/studio'); import voces
 v={'base':'ef_dora','mezcla':'af_bella','peso':0.65,'velocidad':1.0,'tono':1.0}
 print('  voz OK,', round(voces.hablar('Hola, Studio está listo.', v, '/tmp/prueba_voz.wav'),1), 's')"
 
+# 4b. Actor de voz con emoción (Chatterbox, CPU, ~4 GB). Si falla, Studio usa la voz básica (Kokoro).
+instalar-voz || echo "  (el actor de voz no se pudo instalar: se usa la voz básica; reintentá con: instalar-voz)"
+
 # 5. LoRAs: estilos y efectos extra (opcional)
 read -rp "¿Bajar el paquete inicial de LoRAs (5 estilos y 2 efectos de video, ~1,4 GB)? [S/n] " r
 if [[ ! "$r" =~ ^[nN]$ ]]; then

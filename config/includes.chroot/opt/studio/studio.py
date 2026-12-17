@@ -307,17 +307,37 @@ class Studio:
         # 1. Voces (CPU) -> definen cuánto dura cada toma
         if c["estado"] == "guion":
             log("Grabando voces")
+            actuadas = set()
+            if voces.actor_disponible(self.cfg):
+                # Actor de voz con emoción: imita la muestra de cada personaje y actúa cada frase
+                self.prog.etapa("voces", 0, 1, "preparando las voces de los personajes")
+                self.comfy.detener()   # el actor usa ~3 GB de RAM: ComfyUI afuera mientras tanto
+                refs = {pid: voces.referencia(p, carpeta, montaje.ajustar_voz) for pid, p in personajes.items()}
+                voces.liberar()
+                lineas = [{"texto": d["texto"], "emocion": d.get("emocion", "neutral"), "ref": refs[d["personaje"]],
+                           "salida": os.path.join(cdir, f"t{i:02d}_v{j}_actor.wav"), "clave": (i, j)}
+                          for i, t in enumerate(tomas) for j, d in enumerate(t["dialogo"])]
+                if lineas:
+                    log(f"  el actor de voz graba {len(lineas)} frases")
+                    voces.actuar([{k: v for k, v in l.items() if k != "clave"} for l in lineas], os.path.join(cdir, "tmp"),
+                                 log, lambda k, n: self.prog.etapa("voces", k, n, f"frase {k}/{n}"))
+                    actuadas = {l["clave"] for l in lineas if os.path.exists(l["salida"])}
             for i, t in enumerate(tomas):
                 self.prog.etapa("voces", i, len(tomas), f"toma {i + 1}/{len(tomas)}")
                 self.verificar()
                 t["audio"] = []
                 for j, d in enumerate(t["dialogo"]):
                     p = personajes[d["personaje"]]
-                    crudo = os.path.join(cdir, f"t{i:02d}_v{j}_crudo.wav")
                     final = os.path.join(cdir, f"t{i:02d}_v{j}.wav")
-                    voces.hablar(d["texto"], p["voz"], crudo)
-                    montaje.ajustar_voz(crudo, final, p["voz"]["tono"])
-                    os.remove(crudo)
+                    if (i, j) in actuadas:
+                        actor = os.path.join(cdir, f"t{i:02d}_v{j}_actor.wav")
+                        montaje.ajustar_voz(actor, final, 1.0)   # el tono ya viene en la muestra
+                        os.remove(actor)
+                    else:
+                        crudo = os.path.join(cdir, f"t{i:02d}_v{j}_crudo.wav")
+                        voces.hablar(d["texto"], p["voz"], crudo)
+                        montaje.ajustar_voz(crudo, final, p["voz"]["tono"])
+                        os.remove(crudo)
                     t["audio"].append([final, montaje.duracion(final)])
                 t["dur"] = montaje.duracion_toma(t["audio"], t.get("intensidad", 3))
             voces.liberar()
@@ -482,7 +502,8 @@ class Studio:
             montaje.cierre(segs[-1], sfx, fin, W, H)
             total = dur_t + reloj + 1.4
             ass = os.path.join(tmp, "subs.ass")
-            montaje.subtitulos(eventos, s["titulo"], num, dur_t + 0.1, total, 1.4, ultimo, W, H, ass)
+            montaje.subtitulos(eventos, s["titulo"], num, dur_t + 0.1, total, 1.4, ultimo, W, H, ass,
+                               cartel=c.get("cartel_lugar", ""))
             final = os.path.join(cdir, f"capitulo{num:02d}.mp4")
             montaje.unir([teaser] + segs + [fin], ass, os.path.join(RAIZ, "musica"), final + ".nuevo.mp4", tmp)
             os.replace(final + ".nuevo.mp4", final)

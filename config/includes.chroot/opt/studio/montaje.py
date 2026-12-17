@@ -4,13 +4,13 @@
 - Zoom distinto en cada toma (empuje lento, golpe de zoom o alejamiento), sacudida y destello en los
   momentos intensos, golpes de sonido y "whoosh" en los cortes.
 - Gancho inicial: abre con un adelanto del momento más intenso del capítulo.
-- Subtítulos de 1–2 palabras que saltan, en amarillo cuando se grita, y barra de progreso abajo.
+- Subtítulos por frase (como una serie doblada), cartel del lugar, en amarillo en los picos, y barra de progreso.
 - Cierre con "CONTINUARÁ..." (o "FIN"), música que baja sola cuando hablan y volumen normalizado.
 """
 import glob, os, random, shutil, subprocess
 
 FUENTE = "DejaVu Sans"
-LEAD, GAP, COLA = 0.1, 0.08, 0.3          # segundos: antes de la 1.ª frase, entre frases, después
+LEAD, GAP, COLA = 0.25, 0.25, 0.5          # segundos: antes de la 1.ª frase, entre frases, después
 TEASER = 1.8
 
 
@@ -33,11 +33,12 @@ def duracion(ruta):
 
 
 def duracion_toma(voces, intensidad=3):
-    """Duración de una toma según su diálogo: sin silencios muertos."""
+    """Duración de una toma según su diálogo. Mínimo ~3,5 s para que la acción se llegue a ver; máximo 7 s
+    (el video dura 5 s; hasta 6,5 s se estira apenas y el resto se sostiene en el último cuadro)."""
     if not voces:
-        return round(1.3 + 0.1 * intensidad, 2)          # tomas de reacción: 1,4–1,8 s
+        return round(2.8 + 0.2 * intensidad, 2)           # tomas de reacción: 3–3,8 s
     habla = sum(d for _, d in voces) + GAP * (len(voces) - 1)
-    return round(min(6.5, max(1.4, LEAD + habla + COLA)), 2)
+    return round(min(7.0, max(3.5, LEAD + habla + COLA)), 2)
 
 
 def cuadros_a_video(carpeta, salida, fps):
@@ -106,12 +107,29 @@ def _esc(t):
     return t.replace("{", "(").replace("}", ")").replace("\\", "")
 
 
-def subtitulos(eventos, titulo, numero, inicio_titulo, total, final, ultimo, ancho, alto, ruta):
-    """eventos: [(inicio, duracion, texto, intenso)]."""
+def _frases(texto, maximo=52):
+    """Corta el diálogo en subtítulos de 1 o 2 renglones: corta en fin de oración, o en coma si ya es larga."""
+    grupos, actual = [], []
+    for p in texto.split():
+        if actual and len(" ".join(actual + [p])) > maximo:
+            grupos.append(" ".join(actual)); actual = []
+        actual.append(p)
+        largo = len(" ".join(actual))
+        if (p[-1] in ".!?…" and largo > 14) or (p[-1] in ",;:" and largo > 30):
+            grupos.append(" ".join(actual)); actual = []
+    if actual:
+        grupos.append(" ".join(actual))
+    if len(grupos) > 1 and len(grupos[-1]) < 14 and len(grupos[-2]) + len(grupos[-1]) < 62:
+        grupos[-2:] = [grupos[-2] + " " + grupos[-1]]      # sin restos sueltos de una palabra
+    return grupos
+
+
+def subtitulos(eventos, titulo, numero, inicio_titulo, total, final, ultimo, ancho, alto, ruta, cartel=""):
+    """eventos: [(inicio, duracion, texto, intenso)]. Subtítulos por frase, abajo, como una serie doblada."""
     tam = int(ancho * 0.1)
     borde = max(4, tam // 10)
     lineas = [
-        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {ancho}", f"PlayResY: {alto}", "WrapStyle: 2", "",
+        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {ancho}", f"PlayResY: {alto}", "WrapStyle: 0", "",
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, "
@@ -120,6 +138,10 @@ def subtitulos(eventos, titulo, numero, inicio_titulo, total, final, ultimo, anc
         f"Style: Tit,{FUENTE},{int(tam * 0.5)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,"
         f"{max(3, borde - 2)},2,8,30,30,{int(alto * 0.06)},1",
         f"Style: Fin,{FUENTE},{int(tam * 0.9)},&H0000FFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,2,0,1,{borde},4,5,20,20,20,1",
+        f"Style: Frase,{FUENTE},{int(ancho * 0.055)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,"
+        f"{max(3, int(ancho * 0.006))},2,2,40,40,{int(alto * 0.24)},1",
+        f"Style: Cartel,DejaVu Serif,{int(ancho * 0.085)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,1,0,0,100,100,1,0,1,"
+        f"{max(3, borde - 2)},3,5,30,30,0,1",
         f"Style: Barra,{FUENTE},10,&H000E09E5,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
         f"Dialogue: 0,{_t(inicio_titulo)},{_t(inicio_titulo + 1.8)},Tit,,0,0,0,,{{\\fad(150,250)}}{_esc(titulo.upper())}"
@@ -130,31 +152,20 @@ def subtitulos(eventos, titulo, numero, inicio_titulo, total, final, ultimo, anc
         f"Dialogue: 2,{_t(total - final)},{_t(total)},Fin,,0,0,0,,{{\\fscx60\\fscy60\\t(0,180,\\fscx100\\fscy100)}}"
         f"{'FIN' if ultimo else 'CONTINUARÁ...'}",
     ]
-    y = int(alto * 0.66)
+    if cartel:   # cartel del lugar, como en las series: aparece después del título
+        ini = inicio_titulo + 1.9
+        lineas.append(f"Dialogue: 1,{_t(ini)},{_t(ini + 2.2)},Cartel,,0,0,0,,{{\\pos({ancho // 2},{int(alto * 0.4)})"
+                      f"\\fad(250,350)}}{_esc(cartel)}")
     for inicio, dur, texto, intenso in eventos:
-        palabras = texto.split()
-        if not palabras:
+        grupos = _frases(texto)
+        if not grupos:
             continue
-        grupos, actual = [], []
-        for p in palabras:
-            if actual and len(" ".join(actual + [p])) > 12:
-                grupos.append(" ".join(actual)); actual = []
-            actual.append(p)
-            if len(actual) == 2 or p[-1] in ".,!?…":
-                grupos.append(" ".join(actual)); actual = []
-        if actual:
-            grupos.append(" ".join(actual))
-        peso = sum(len(g) + 3 for g in grupos)
+        peso = sum(len(g) + 4 for g in grupos)
         t = inicio
         for g in grupos:
-            d = dur * (len(g) + 3) / peso
-            color = "\\c&H00FFFF&" if intenso or "!" in g else ""
-            giro = f"\\frz{random.choice([-3, -2, 2, 3])}" if intenso else ""
-            escala = 100 if len(g) <= 11 else max(60, int(100 * 11 / len(g)))
-            lineas.append(f"Dialogue: 1,{_t(t)},{_t(t + d)},Pal,,0,0,0,,"
-                          f"{{\\pos({ancho // 2},{y}){color}{giro}\\fscx{int(escala * .7)}\\fscy{int(escala * .7)}"
-                          f"\\t(0,70,\\fscx{int(escala * 1.08)}\\fscy{int(escala * 1.08)})"
-                          f"\\t(70,140,\\fscx{escala}\\fscy{escala})}}{_esc(g.upper())}")
+            d = dur * (len(g) + 4) / peso
+            color = "\\c&H00FFFF&" if intenso else ""
+            lineas.append(f"Dialogue: 1,{_t(t)},{_t(t + d)},Frase,,0,0,0,,{{\\fad(60,60){color}}}{_esc(g)}")
             t += d
     with open(ruta, "w", encoding="utf-8") as f:
         f.write("\n".join(lineas) + "\n")

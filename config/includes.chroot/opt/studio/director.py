@@ -3,7 +3,8 @@ import json, random
 
 SISTEMA = (
     "Eres el director creativo de un estudio de microseries verticales para TikTok, YouTube Shorts y Reels. "
-    "Escribes en español latinoamericano neutro, con diálogos cortos, mucho conflicto, giros y ganchos. "
+    "Escribes en español latinoamericano neutro, con diálogos naturales y con personalidad (como actores de doblaje), "
+    "mucho conflicto, giros y ganchos. Cada personaje habla distinto según su carácter. "
     "El estilo visual es siempre animación 3D de película (estilo de largometraje animado), con personajes muy expresivos. "
     "Las descripciones visuales para los modelos de imagen y video van SIEMPRE en inglés, concretas y visuales. "
     "Evitas violencia gráfica, contenido sexual, marcas registradas y personajes con derechos de autor. "
@@ -24,25 +25,42 @@ ESQ_SERIE = {"type": "object",
                  "titulo": _txt, "sinopsis": _txt, "genero": _txt, "prompt_portada": _txt,
                  "personajes": {"type": "array", "minItems": 2, "maxItems": 4, "items": {
                      "type": "object",
-                     "required": ["id", "nombre", "descripcion_visual", "personalidad", "voz_genero", "voz_edad"],
+                     "required": ["id", "nombre", "descripcion_visual", "personalidad", "voz_genero", "voz_edad",
+                                  "voz_estilo"],
                      "properties": {"id": _txt, "nombre": _txt, "descripcion_visual": _txt, "personalidad": _txt,
+                                    "voz_estilo": {"type": "string", "enum": [
+                                        "normal", "grave", "ronca", "aguda", "chillona", "suave", "rapida", "lenta"]},
                                     "voz_genero": {"type": "string", "enum": ["masculina", "femenina"]},
                                     "voz_edad": {"type": "string", "enum": ["nino", "joven", "adulto", "mayor"]}}}},
                  "capitulos": {"type": "array", "minItems": 3, "maxItems": 8, "items": {
                      "type": "object", "required": ["numero", "idea"],
                      "properties": {"numero": _int, "idea": _txt}}}}}
 
-ESQ_CAPITULO = {"type": "object", "required": ["titulo", "descripcion", "tomas", "resumen"], "properties": {
-    "titulo": _txt, "descripcion": _txt, "resumen": _txt,
-    "tomas": {"type": "array", "minItems": 12, "maxItems": 26, "items": {
+EMOCIONES = ["neutral", "alegre", "enojado", "gritando", "triste", "miedo", "susurro", "burlon", "sorprendido",
+             "orgulloso", "nervioso"]
+
+ESQ_CAPITULO = {"type": "object", "required": ["titulo", "descripcion", "cartel_lugar", "tomas", "resumen"], "properties": {
+    "titulo": _txt, "descripcion": _txt, "resumen": _txt, "cartel_lugar": _txt,
+    "tomas": {"type": "array", "minItems": 7, "maxItems": 12, "items": {
         "type": "object", "required": ["personajes", "lugar", "plano", "imagen", "movimiento", "dialogo", "intensidad"],
         "properties": {
             "personajes": {"type": "array", "items": _txt, "maxItems": 3},
             "lugar": _txt, "plano": {"type": "string", "enum": ["primer plano", "plano medio", "plano general"]},
             "imagen": _txt, "movimiento": _txt, "intensidad": {"type": "integer", "minimum": 1, "maximum": 5},
             "dialogo": {"type": "array", "maxItems": 2, "items": {
-                "type": "object", "required": ["personaje", "texto"],
-                "properties": {"personaje": _txt, "texto": _txt}}}}}}}}
+                "type": "object", "required": ["personaje", "texto", "emocion"],
+                "properties": {"personaje": _txt, "texto": _txt,
+                               "emocion": {"type": "string", "enum": EMOCIONES}}}}}}}}}
+
+
+def limpiar_texto(t, nombres=()):
+    """Quita indicaciones de actuación que el modelo a veces mete en el diálogo: (susurro), [grita], *ríe*, 'Ana:'."""
+    import re
+    t = re.sub(r"\([^)]*\)|\[[^\]]*\]|\*[^*]*\*", " ", t)
+    for n in nombres:
+        if n and t.strip().lower().startswith(n.lower() + ":"):
+            t = t.strip()[len(n) + 1:]
+    return re.sub(r"\s+", " ", t).strip(" -—")
 
 ESQ_CRITICA = {"type": "object", "required": ["nota", "problemas"], "properties": {
     "nota": _int, "problemas": _txt}}
@@ -107,8 +125,10 @@ def nueva_serie(llm, cfg, memoria, log, estilo="", conceptos=None):
                  f"(si no, deja 'loras_concepto' vacío): {conceptos}.")
     serie = llm.json(SISTEMA, (
         f"Desarrolla esta idea como serie de {cfg['capitulos_por_serie']} capítulos de un minuto: {mejor}. "
-        "Personajes: entre 2 y 4. 'id' en minúsculas sin espacios. 'descripcion_visual' en inglés: especie u objeto, "
-        "colores, ropa y accesorios exactos, para dibujarlos siempre iguales. "
+        "Personajes: entre 2 y 4, con personalidades MUY distintas entre sí (uno arrogante, otro nervioso, otro "
+        "calmado, etc.). 'id' en minúsculas sin espacios. 'descripcion_visual' en inglés: especie u objeto, "
+        "colores, ropa y accesorios exactos, para dibujarlos siempre iguales. 'voz_estilo' según el personaje "
+        "(un villano grande: grave o ronca; uno pequeño o nervioso: aguda o chillona); que no se repita entre ellos. "
         "Cada capítulo avanza la historia y termina en suspenso; el último cierra la historia. "
         "prompt_portada en inglés: póster vertical de la serie con los personajes, sin texto." + extra), esquema)
     serie["ingredientes"] = ing
@@ -138,24 +158,38 @@ def escribir_capitulo(llm, cfg, serie, numero, resumenes, efectos=None):
         f"Capítulos anteriores: {resumenes or 'ninguno, este es el primero'}. "
         f"Escribe el capítulo {numero} de {len(serie['capitulos'])} (plan: {plan}). "
         f"{'Es el último: cierra la historia.' if ultimo else 'Termina con un gancho para el siguiente.'} "
-        f"Duración total unos {cfg['duracion_capitulo_seg']} segundos con ritmo de TikTok: entre 18 y 24 tomas cortas "
-        "(1,5 a 3 segundos), algo nuevo cada 2 segundos: cambio de plano, reacción, revelación o giro. "
-        "Alterna primeros planos de reacción sin diálogo con tomas habladas. "
-        "La primera toma engancha de inmediato con conflicto, sin presentaciones. "
-        "'intensidad' de 1 (calma) a 5 (grito, golpe, revelación): úsala con variedad, con picos cada pocos segundos. "
+        f"Duración total unos {cfg['duracion_capitulo_seg']} segundos, contado como una escena de película: "
+        "entre 8 y 11 tomas de 4 a 7 segundos cada una. "
+        "La historia se cuenta con el DIÁLOGO: frases completas y naturales, con personalidad, que dejen claro quién "
+        "es cada uno, qué quiere y qué está en juego. La PRIMERA frase ya plantea el conflicto (por ejemplo una queja, "
+        "una amenaza o una pregunta urgente), sin presentaciones aburridas. "
+        "Casi todas las tomas tienen diálogo: 1 o 2 frases de 6 a 16 palabras, en total unas 15 palabras por toma "
+        "como máximo. Solo 1 o 2 tomas pueden ser de reacción sin diálogo. "
+        "En 'texto' va SOLO lo que se dice en voz alta: nada de indicaciones entre paréntesis, corchetes ni nombres; "
+        "la forma de decirlo va en 'emocion' (enojado, gritando, susurro, burlon, miedo, etc.). "
+        "Usa signos ¡! y ¿? y puntos suspensivos para que la voz actúe. "
+        "'cartel_lugar': nombre corto del lugar donde pasa (2 a 4 palabras en español, ej. 'Salón del Líder'). "
+        "'intensidad' de 1 (calma) a 5 (grito, golpe, revelación), con un pico fuerte cerca del final. "
         "En cada toma: 'personajes' con ids (máx. 3), 'lugar' en inglés, 'imagen' en inglés describiendo la escena "
-        "congelada (poses, expresiones, ambiente, luz), 'movimiento' en inglés con UNA acción simple y el movimiento "
-        "de cámara. 'dialogo': 0 a 2 frases MUY cortas (máximo 10 palabras cada una) en español." + extra), esquema)
+        "(poses, expresiones, ambiente, luz), 'movimiento' en inglés con UNA acción física clara y visible que pase "
+        "durante la toma (golpear la mesa, señalar, empujar, caerse, girarse, levantar algo; si habla: 'talking "
+        "expressively with clear mouth movement') y como mucho un movimiento de cámara simple." + extra), esquema)
     validos = {p["id"] for p in serie["personajes"]}
+    nombres = [p["nombre"] for p in serie["personajes"]] + [p["id"] for p in serie["personajes"]]
     tomas = []
-    for t in cap["tomas"][:26]:
+    for t in cap["tomas"][:12]:
         t["personajes"] = [p for p in t.get("personajes", []) if p in validos][:3]
         t["intensidad"] = max(1, min(5, int(t.get("intensidad", 3) or 3)))
         if t.get("efecto") not in (efectos or {}):
             t["efecto"] = "ninguno"
-        t["dialogo"] = [d for d in t.get("dialogo", []) if d.get("personaje") in validos and d.get("texto", "").strip()][:2]
+        for d in t.get("dialogo", []):
+            d["texto"] = limpiar_texto(d.get("texto", ""), nombres)
+            if d.get("emocion") not in EMOCIONES:
+                d["emocion"] = "neutral"
+        t["dialogo"] = [d for d in t.get("dialogo", []) if d.get("personaje") in validos and d["texto"]][:2]
         tomas.append(t)
     cap["tomas"] = tomas
+    cap["cartel_lugar"] = limpiar_texto(cap.get("cartel_lugar", ""))[:40]
     return cap
 
 

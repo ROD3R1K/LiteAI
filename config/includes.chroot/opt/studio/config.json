@@ -23,6 +23,7 @@
   "revisar_con_critico": true,
   "simplificar_al_reintentar": true,
   "compactar_tomas": true,
+  "motor_voz": "chatterbox",
   "borrar_al_pasar_al_celular": true,
 
   "modelos": {
