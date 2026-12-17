@@ -81,3 +81,8 @@ para 3.13: intenta compilarlo y falla sin python3-dev). Solución probada: `pip 
 live-config (componente 0140-xinit) crea /etc/profile.d/zz-live-config_xinit.sh, que hace `startx` en tty1 antes de
 que corra ~/.bash_profile, así que nuestro menú (escritorio / servidor / terminal) nunca se veía. Solución:
 `nox11autologin` en la línea de arranque (mantiene el autologin de consola y desactiva solo ese startx).
+
+## Triton necesita compilar (python3-dev)
+Triton (lo usa PyTorch/ComfyUI en la GPU) compila un pequeño módulo en C la primera vez: sin `python3-dev`
+(Python.h) y gcc falla con "returned non-zero exit status 1" en triton/backends/nvidia/driver.c. Además CUDA necesita
+el módulo `nvidia-current-uvm` cargado (etc/modules-load.d/nvidia-uvm.conf); si no, "CUDA unknown error".
