@@ -6,6 +6,10 @@ set -e
 V="$HOME/Studio/.venv-voz"
 # Wi-Fi inestable: pip reintenta y retoma descargas cortadas; cada paso se repite hasta 15 veces
 export PIP_RETRIES=20 PIP_TIMEOUT=60 PIP_RESUME_RETRIES=50
+# El modelo se baja por HTTP común (retoma archivos a medias); el sistema "xet" de Hugging Face falla con cortes
+export HF_HUB_DISABLE_XET=1 HF_HUB_DOWNLOAD_TIMEOUT=60 HF_HUB_ETAG_TIMEOUT=60
+exec 9>/tmp/instalar-voz.lock
+flock -n 9 || { echo "Ya hay una instalación de voz en marcha."; exit 0; }
 insistir() {
   for i in $(seq 15); do
     "$@" && return 0
