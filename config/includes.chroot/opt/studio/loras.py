@@ -80,7 +80,7 @@ def elegir_estilo(valoraciones, fijo=None):
     pesos = {}
     for v in valoraciones:
         e = v.get("ingredientes", {}).get("estilo_id")
-        if e:
+        if e and (v["valor"] > 0 or not v.get("motivos") or "estilo" in v["motivos"]):
             pesos[e] = pesos.get(e, 1.0) * (1.8 if v["valor"] > 0 else 0.5)
     ids = list(ops)
     return random.choices(ids, weights=[ops[i]["peso"] * pesos.get(i, 1.0) for i in ids])[0]

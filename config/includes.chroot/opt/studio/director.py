@@ -48,12 +48,33 @@ ESQ_CRITICA = {"type": "object", "required": ["nota", "problemas"], "properties"
     "nota": _int, "problemas": _txt}}
 
 
+# Qué parte de la serie castiga cada motivo de "no me gusta" (sin motivo: castiga todo, como antes).
+MOTIVOS = {
+    "historia": ["genero", "ambiente", "giro"],
+    "personajes": ["personajes"],
+    "estilo": ["estilo_id", "estilo"],
+    "voces": [],    # no toca el sorteo: lo usa voces.asignar
+    "ritmo": [],    # no toca el sorteo: se le avisa al director
+}
+NOMBRE_MOTIVO = {"historia": "la historia", "personajes": "los personajes", "estilo": "el estilo visual",
+                 "voces": "las voces", "ritmo": "el ritmo"}
+
+
+def afecta(v, categoria):
+    """¿Esta valoración cambia el peso de esta categoría de ingrediente?"""
+    if v["valor"] > 0 or not v.get("motivos"):
+        return True
+    return any(categoria in MOTIVOS.get(m, []) for m in v["motivos"])
+
+
 def elegir_ingredientes(ingredientes, valoraciones):
-    """Sortea un ingrediente por categoría; los que aparecen en series con 'me gusta' pesan más."""
+    """Sortea un ingrediente por categoría. Lo de series con 'me gusta' pesa más; con 'no me gusta', menos
+    (solo en las partes que fallaron, si se dijo el motivo)."""
     pesos = {}
     for v in valoraciones:
-        for ing in v.get("ingredientes", {}).values():
-            pesos[ing] = pesos.get(ing, 1.0) * (1.8 if v["valor"] > 0 else 0.5)
+        for cat, ing in v.get("ingredientes", {}).items():
+            if afecta(v, cat):
+                pesos[ing] = pesos.get(ing, 1.0) * (1.8 if v["valor"] > 0 else 0.5)
     elegidos = {}
     for cat, opciones in ingredientes.items():
         elegidos[cat] = random.choices(opciones, weights=[pesos.get(o, 1.0) for o in opciones])[0]
@@ -66,7 +87,9 @@ def nueva_serie(llm, cfg, memoria, log, estilo="", conceptos=None):
         ing["estilo visual"] = estilo
     previas = [s["titulo"] for s in memoria.get("series", [])][-40:]
     gustaron = [v["titulo"] for v in memoria.get("valoraciones", []) if v["valor"] > 0][-10:]
-    no = [v["titulo"] for v in memoria.get("valoraciones", []) if v["valor"] < 0][-10:]
+    no = [v["titulo"] + (f" (no gustó: {', '.join(NOMBRE_MOTIVO.get(m, m) for m in v['motivos'])})"
+                         if v.get("motivos") else "")
+          for v in memoria.get("valoraciones", []) if v["valor"] < 0][-10:]
     log(f"Mezclando conceptos: {ing}")
     ideas = llm.json(SISTEMA, (
         f"Inventa 5 ideas de microserie distintas combinando de forma original estos ingredientes: {ing}. "

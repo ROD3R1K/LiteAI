@@ -219,7 +219,7 @@ class Studio:
         eid = loras.elegir_estilo(mem.get("valoraciones", []), self.cfg.get("estilo_fijo"))
         s = director.nueva_serie(self.llm, self.cfg, mem, log, loras.nombre_estilo(eid), loras.conceptos_disponibles())
         loras.preparar_serie(s, self.cfg, eid)
-        voces.asignar(s["personajes"])
+        voces.asignar(s["personajes"], voces.evitar(mem.get("valoraciones", [])))
         carpeta = os.path.join(SERIES, slug(s["titulo"]))
         os.makedirs(os.path.join(carpeta, "personajes"), exist_ok=True)
         s.update({"creada": time.time(), "terminada": False, "hechos": [], "resumenes": []})

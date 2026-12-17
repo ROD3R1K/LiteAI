@@ -21,13 +21,25 @@ def _pipeline():
     return _pipe
 
 
-def asignar(personajes):
+def evitar(valoraciones):
+    """Voces de mezcla de series que no gustaron por las voces: se usan menos."""
+    malas = {}
+    for v in valoraciones:
+        if v["valor"] < 0 and "voces" in v.get("motivos", []):
+            for voz in v.get("voces", []):
+                malas[voz.get("mezcla")] = malas.get(voz.get("mezcla"), 1.0) * 0.3
+    return malas
+
+
+def asignar(personajes, malas=None):
     """Da a cada personaje una voz única: mezcla de una voz española con otra, más velocidad y tono."""
+    malas = malas or {}
     usadas = set()
     for p in personajes:
         g = p.get("voz_genero", "masculina")
         for _ in range(20):
-            v = {"base": random.choice(BASE[g]), "mezcla": random.choice(MEZCLA[g]),
+            v = {"base": random.choice(BASE[g]),
+                 "mezcla": random.choices(MEZCLA[g], weights=[malas.get(m, 1.0) for m in MEZCLA[g]])[0],
                  "peso": round(random.uniform(0.55, 0.75), 2)}
             if (v["base"], v["mezcla"]) not in usadas:
                 break

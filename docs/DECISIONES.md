@@ -90,3 +90,10 @@ el módulo `nvidia-current-uvm` cargado (etc/modules-load.d/nvidia-uvm.conf); si
 ## Swap de 8 GB en el disco interno
 En la notebook real (8 GB) el kernel mató un proceso por falta de memoria al pasar de ComfyUI a Gemma (Ollama).
 preparar-disco ahora crea /swapfile (8 GB) en LITEAI-DATOS y lo agrega al fstab persistente (pri=10, debajo de zram).
+
+## "No me gusta" con motivo
+Al descartar o dar 👎 la web pregunta qué falló: historia, personajes, estilo visual, voces o ritmo (una o varias).
+- historia → baja el peso de genero/ambiente/giro; personajes → personajes; estilo → estilo_id.
+- voces → no toca el sorteo: `voces.evitar()` baja ×0,3 las voces de mezcla de esa serie.
+- ritmo → no toca el sorteo: se le dice a Gemma ("no gustó: el ritmo").
+- Sin motivo se castiga todo, como antes. Los 👍 siempre suben todo. Gemma recibe los títulos con su motivo.

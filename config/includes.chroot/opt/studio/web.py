@@ -24,6 +24,7 @@ def _guardar(ruta, datos):
 def catalogo(raiz):
     mem = _leer(os.path.join(raiz, "memoria.json"), {"valoraciones": []})
     valores = {v["carpeta"]: v["valor"] for v in mem.get("valoraciones", []) if "carpeta" in v}
+    motivos = {v["carpeta"]: v.get("motivos", []) for v in mem.get("valoraciones", []) if "carpeta" in v}
     base = os.path.join(raiz, "series")
     lista = []
     for nombre in sorted(os.listdir(base)) if os.path.isdir(base) else []:
@@ -52,7 +53,7 @@ def catalogo(raiz):
             "carpeta": nombre, "titulo": s["titulo"], "sinopsis": s["sinopsis"], "genero": s.get("genero", ""),
             "portada": f"/media/series/{nombre}/portada.png" if os.path.exists(os.path.join(base, nombre, "portada.png")) else None,
             "terminada": s.get("terminada", False), "descartada": s.get("descartada", False),
-            "creada": s.get("creada", 0), "valor": valores.get(nombre, 0),
+            "creada": s.get("creada", 0), "valor": valores.get(nombre, 0), "motivos": motivos.get(nombre, []),
             "estilo": (s.get("visual") or {}).get("nombre", "Animación 3D"),
             "extras": (s.get("visual") or {}).get("extras", []),
             "personajes": [p["nombre"] for p in s.get("personajes", [])], "capitulos": caps,
@@ -92,6 +93,7 @@ def tomas(raiz, carpeta, numero):
     return salida
 
 
+MOTIVOS = {"historia", "personajes", "estilo", "voces", "ritmo"}
 TIPOS_ORDEN = {"cancelar", "descartar_serie", "regenerar_capitulo", "rehacer_tomas", "reeditar", "portada", "continuar"}
 
 
@@ -195,8 +197,10 @@ def servir(raiz, puerto):
                 mem["valoraciones"] = [v for v in mem.get("valoraciones", []) if v.get("carpeta") != carpeta]
                 valor = int(datos.get("valor", 0))
                 if valor:
+                    motivos = [m for m in datos.get("motivos", []) if m in MOTIVOS] if valor < 0 else []
                     mem["valoraciones"].append({"carpeta": carpeta, "titulo": s["titulo"], "valor": valor,
-                                                "ingredientes": s.get("ingredientes", {})})
+                                                "ingredientes": s.get("ingredientes", {}), "motivos": motivos,
+                                                "voces": [p.get("voz", {}) for p in s.get("personajes", [])]})
                 _guardar(ruta_m, mem)
                 return self._json({"ok": True})
             if self.path == "/api/publicado":
