@@ -20,7 +20,7 @@ prueba() {
   local t0=$(date +%s.%N)
   timeout 40 ffmpeg -y -nostdin -loglevel error "$@"
   local r=$?
-  printf '%-28s %s (%.1f s)\n' "$nombre" "$([ $r = 0 ] && echo OK || ([ $r = 124 ] && echo COLGADO || echo "ERROR $r"))" "$(echo "$(date +%s.%N) - $t0" | bc)"
+  printf '%-28s %s (%.1f s)\n' "$nombre" "$([ $r = 0 ] && echo OK || ([ $r = 124 ] && echo COLGADO || echo "ERROR $r"))" "$(awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN{print b-a}')"
 }
 prueba "1 completo (como Studio)" "${ENT[@]}" -filter_complex "[0:v]$VBASE$GOLPE$FIN[v];$AUD,apad,atrim=duration=1.70[a]" -map "[v]" -map "[a]" "${OUT[@]}"
 prueba "2 sin apad" "${ENT[@]}" -filter_complex "[0:v]$VBASE$GOLPE$FIN[v];$AUD,atrim=duration=1.70[a]" -map "[v]" -map "[a]" "${OUT[@]}"
