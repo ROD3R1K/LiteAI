@@ -46,6 +46,8 @@ def catalogo(raiz):
                 "calidad": round(sum(notas) / len(notas), 1) if notas else None,
                 "minutos": round(c.get("tiempos", {}).get("total", 0) / 60) or None,
                 "version": c.get("version", 0), "tomas": len(c.get("tomas", [])),
+                "archivado": c.get("archivado", False), "limpio": c.get("limpio", False),
+                "mb": _tam_mb(os.path.join(base, nombre, f"cap{n:02d}")),
                 "video": f"/media/series/{nombre}/cap{n:02d}/capitulo{n:02d}.mp4?v={c.get('version', 0)}" if listo else None,
                 "miniatura": f"/media/series/{nombre}/cap{n:02d}/miniatura.jpg?v={c.get('version', 0)}" if listo else None,
             })
@@ -95,6 +97,47 @@ def tomas(raiz, carpeta, numero):
 
 MOTIVOS = {"historia", "personajes", "estilo", "voces", "ritmo"}
 TIPOS_ORDEN = {"cancelar", "descartar_serie", "regenerar_capitulo", "rehacer_tomas", "reeditar", "portada", "continuar"}
+
+
+# ---------------- Liberar espacio ----------------
+def _tam_mb(carpeta):
+    total = 0
+    for r, _, fs in os.walk(carpeta):
+        for f in fs:
+            try:
+                total += os.path.getsize(os.path.join(r, f))
+            except OSError:
+                pass
+    return round(total / 1048576)
+
+
+def archivar(raiz, carpeta, numero, borrar_video):
+    """Borra los materiales de un capítulo terminado (tomas, imágenes, voces) y, si se pide, también el video.
+    Se conservan capitulo.json y la miniatura: la serie sigue igual y el director no pierde la historia."""
+    import shutil
+    numero = int(numero)
+    cdir = os.path.join(raiz, "series", os.path.basename(carpeta), f"cap{numero:02d}")
+    ruta_c = os.path.join(cdir, "capitulo.json")
+    c = _leer(ruta_c)
+    if not c or c.get("estado") != "listo":
+        return {"error": "Solo se pueden limpiar capítulos terminados"}
+    prog = _leer(os.path.join(raiz, "progreso.json"), {})
+    if prog.get("activo") and prog.get("carpeta") == os.path.basename(carpeta) and prog.get("numero") == numero:
+        return {"error": "Ese capítulo se está generando ahora"}
+    antes = _tam_mb(cdir)
+    conservar = {"capitulo.json", "miniatura.jpg"}
+    if not borrar_video:
+        conservar.add(f"capitulo{numero:02d}.mp4")
+    for nombre in os.listdir(cdir):
+        if nombre in conservar:
+            continue
+        ruta = os.path.join(cdir, nombre)
+        shutil.rmtree(ruta, ignore_errors=True) if os.path.isdir(ruta) else os.remove(ruta)
+    c["limpio"] = True
+    if borrar_video:
+        c["archivado"] = True
+    _guardar(ruta_c, c)
+    return {"ok": True, "liberado_mb": antes - _tam_mb(cdir)}
 
 
 # ---------------- Tiempos ----------------
@@ -266,6 +309,9 @@ def servir(raiz, puerto):
                 datos = json.loads(self.rfile.read(largo) or b"{}")
             except ValueError:
                 return self._json({"error": "json"}, 400)
+            if self.path == "/api/archivar":
+                return self._json(archivar(raiz, str(datos.get("carpeta", "")), datos.get("numero", 0),
+                                           bool(datos.get("video"))))
             if self.path == "/api/accion":
                 a = datos.get("accion")
                 if a not in ACCIONES:

@@ -264,9 +264,13 @@ function abrir(carpeta, refresco) {
         <div class="meta">
           ${listo ? `<a class="btn mini" href="${c.video}" download>⬇ Descargar</a>
           <button class="btn mini ${c.publicado ? "on" : ""}" onclick="publicar('${s.carpeta}',${c.numero},${!c.publicado})">${c.publicado ? "✓ Publicado" : "Marcar publicado"}</button>
-          <button class="btn mini" onclick="verTomas('${s.carpeta}',${c.numero})">🎬 Tomas</button>
-          <button class="btn mini" onclick="orden('reeditar','${s.carpeta}',${c.numero})">✂️ Reeditar</button>
-          <button class="btn mini" onclick="rehacer('${s.carpeta}',${c.numero})">↻ Rehacer</button>` : ""}
+          ${c.limpio ? "" : `<button class="btn mini" onclick="verTomas('${s.carpeta}',${c.numero})">🎬 Tomas</button>
+          <button class="btn mini" onclick="orden('reeditar','${s.carpeta}',${c.numero})">✂️ Reeditar</button>`}
+          <button class="btn mini" onclick="rehacer('${s.carpeta}',${c.numero})">↻ Rehacer</button>
+          ${c.limpio ? "" : `<button class="btn mini" onclick="archivar('${s.carpeta}',${c.numero},false,${c.mb})">🧹 Liberar espacio</button>`}
+          <button class="btn mini peligro" onclick="archivar('${s.carpeta}',${c.numero},true,${c.mb})">🗑 Borrar de la PC</button>` : ""}
+          ${c.archivado ? `<span class="btn mini" style="opacity:.7">📦 Descargado y borrado de la PC</span>` : ""}
+          ${c.mb ? `<span style="color:var(--dim);font-size:12px;align-self:center">${c.mb >= 1024 ? (c.mb / 1024).toFixed(1) + " GB" : c.mb + " MB"} en disco</span>` : ""}
           ${interrumpido ? `<button class="btn mini" onclick="orden('continuar','${s.carpeta}',${c.numero})">▶ Continuar</button>` : ""}
         </div>
         <div class="tomas ${tomasAbiertas[clave] ? "on" : ""}" id="tomas-${clave}"></div>
@@ -391,6 +395,17 @@ async function descartar(carpeta) {
   if (motivos === null) return;
   await post("/api/orden", { tipo: "descartar_serie", carpeta, motivos });
   aviso("Serie descartada");
+}
+
+async function archivar(carpeta, numero, video, mb) {
+  const q = video
+    ? "¿Ya descargaste este capítulo? Se borra el video y todos sus materiales de la notebook. La serie y su historia siguen igual."
+    : "Se borran las tomas, imágenes y voces (ya no vas a poder reeditar ni rehacer tomas sueltas). El video final queda.";
+  if (!confirm(q)) return;
+  const r = await (await fetch("/api/archivar", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ carpeta, numero, video }) })).json();
+  aviso(r.error || `Liberados ${r.liberado_mb >= 1024 ? (r.liberado_mb / 1024).toFixed(1) + " GB" : r.liberado_mb + " MB"}`);
+  await cargar();
 }
 
 // ---------------- Tiempos ----------------

@@ -105,3 +105,9 @@ Al descartar o dar 👎 la web pregunta qué falló: historia, personajes, estil
 - ⚙ Sistema: RAM, swap, GPU (temp/VRAM/uso/W), CPU, Wi-Fi, disco; botones fijos (registro, nvidia-smi, red,
   reconectar Wi-Fi, actualizar/reiniciar Studio, reiniciar/apagar) y una consola libre protegida con PIN de 6 cifras
   (~/Studio/.pin, se muestra al abrir Studio; 5 errores bloquean 10 min). Solo se ve en la red local.
+
+## Liberar espacio por capítulo
+Cada capítulo terminado muestra cuánto ocupa y dos botones: 🧹 Liberar espacio (borra tomas, imágenes y voces;
+queda el video, ya no se puede reeditar) y 🗑 Borrar de la PC (también el video, después de descargarlo).
+Siempre se conservan capitulo.json y la miniatura, y nunca se tocan personajes/ ni serie.json: la serie sigue
+y el director no pierde la historia. No se puede limpiar el capítulo que se está generando.
