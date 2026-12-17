@@ -57,6 +57,7 @@ htop
 nano
 unzip
 ffmpeg
+jmtpfs
 zstd
 
 # --- Firmware común en notebooks ---

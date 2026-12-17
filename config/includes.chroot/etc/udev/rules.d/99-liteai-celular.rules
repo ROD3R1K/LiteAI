@@ -1,0 +1,2 @@
+# LiteAI: al conectar un celular en modo "Transferir archivos" (MTP), pasarle los capítulos terminados
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_MTP_DEVICE}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="liteai-celular.service"

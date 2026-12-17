@@ -166,7 +166,17 @@ async function cargar() {
   if (abierta) abrir(abierta, true);
 }
 
+function pintarCelular() {
+  let d = $("celular");
+  const c = datos.celular;
+  if (!c) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement("div"); d.id = "celular"; d.className = "ahora"; $("ahora").after(d); }
+  const icono = { conectando: "🔌", copiando: "📲", listo: "✅", error: "⚠️" }[c.estado] || "📲";
+  d.innerHTML = `<div class="cuerpo"><div class="tit">${icono} Celular por USB</div><div class="p">${esc(c.detalle)}</div></div>`;
+}
+
 function pintarAhora() {
+  pintarCelular();
   const p = datos.progreso || {};
   const cola = datos.cola.filter((o) => !["cancelar", "descartar_serie"].includes(o.tipo));
   const colaTxt = cola.length ? `<div class="cola">En cola: ${cola.map((o) => `${TIPOS[o.tipo] || o.tipo}${o.numero ? " cap. " + o.numero : ""}`).join(" · ")}</div>` : "";

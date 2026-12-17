@@ -129,3 +129,11 @@ Los comandos de la consola corrían con `bash -l` heredando la terminal de la pa
 estar en tty1, mostraba el menú y a los 5 s hacía `startx`. Ahora se corren con `bash -c`, sin terminal
 (stdin=/dev/null, sesión nueva) y con LITEAI_SIN_MENU=1; el menú además exige `[ -t 0 ]`. actualizar-studio
 corrige el ~/.bash_profile ya instalado.
+
+## Pasar capítulos al celular por USB
+Regla udev (99-liteai-celular.rules) → liteai-celular.service → /usr/local/bin/pasar-al-celular cuando se conecta
+un dispositivo MTP (Android en "Transferir archivos"). Monta el celular con jmtpfs, copia cada capítulo terminado
+y no archivado a Movies/LiteAI/<serie>/Cap NN - título.mp4, compara el tamaño y, si está completo, lo borra de la
+PC con web.archivar (queda capitulo.json y la miniatura). Estado en ~/Studio/celular.json (se ve arriba en la web
+y en la pantalla de la notebook). `"borrar_al_pasar_al_celular": false` copia sin borrar.
+Instalar en un sistema ya hecho: activar-celular.

@@ -1,0 +1,14 @@
+#!/bin/bash
+# Activa "pasar capítulos al celular por USB" en un LiteAI ya instalado (la ISO nueva ya lo trae).
+# Uso: curl -fsSL https://raw.githubusercontent.com/ROD3R1K/LiteAI/main/activar-celular | sudo bash
+set -e
+R=https://raw.githubusercontent.com/ROD3R1K/LiteAI/${1:-main}/config/includes.chroot
+apt-get install -y -qq jmtpfs >/dev/null && echo "  OK  jmtpfs (acceso a los archivos del celular)"
+curl -fsSL -o /usr/local/bin/pasar-al-celular "$R/usr/local/bin/pasar-al-celular" && chmod +x /usr/local/bin/pasar-al-celular
+curl -fsSL -o /etc/udev/rules.d/99-liteai-celular.rules "$R/etc/udev/rules.d/99-liteai-celular.rules"
+curl -fsSL -o /etc/systemd/system/liteai-celular.service "$R/etc/systemd/system/liteai-celular.service"
+systemctl daemon-reload
+udevadm control --reload-rules
+echo "  OK  se activa solo al conectar el celular en modo 'Transferir archivos'"
+echo
+echo "Listo. Conectá el celular por USB, desbloquealo y elegí 'Transferir archivos'."

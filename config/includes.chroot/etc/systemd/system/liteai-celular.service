@@ -1,0 +1,7 @@
+[Unit]
+Description=LiteAI: pasar capítulos terminados al celular por USB
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/pasar-al-celular
+TimeoutStartSec=2h

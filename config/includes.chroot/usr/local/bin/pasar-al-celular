@@ -1,0 +1,87 @@
+#!/bin/bash
+# LiteAI: al conectar el celular por USB (modo "Transferir archivos"), copia los capítulos terminados a
+# Películas/LiteAI/<serie>/ y, si la copia quedó completa, los borra de la PC. Lo lanza udev (liteai-celular.service).
+set -u
+U=$(stat -c %U /home/*/Studio 2>/dev/null | head -1); U=${U:-user}
+RAIZ=/home/$U/Studio
+M=/run/liteai-celular
+EST=$RAIZ/celular.json
+estado() {   # lo muestra la web de Studio y la pantalla de la notebook
+  python3 -c 'import json,sys,time; json.dump({"estado":sys.argv[1],"detalle":sys.argv[2],"t":time.time()},open(sys.argv[3],"w"),ensure_ascii=False)' "$1" "$2" "$EST"
+  chown "$U": "$EST" 2>/dev/null
+  echo "[celular] $2" > /dev/tty1 2>/dev/null
+}
+exec 9>/run/liteai-celular.lock
+flock -n 9 || exit 0
+[ -d "$RAIZ" ] || exit 0
+mkdir -p "$M"; fusermount -u "$M" 2>/dev/null
+
+estado conectando "Celular conectado: desbloquealo y tocá Permitir si lo pide"
+ALM=""
+for _ in $(seq 45); do
+  if jmtpfs "$M" -o allow_other >/dev/null 2>&1; then
+    ALM=$(find "$M" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | head -1)
+    [ -n "$ALM" ] && break
+    fusermount -u "$M" 2>/dev/null
+  fi
+  sleep 2
+done
+if [ -z "$ALM" ]; then
+  estado error "No pude ver los archivos del celular. En la notificación USB elegí 'Transferir archivos'."
+  exit 1
+fi
+
+runuser -u "$U" -- python3 - "$RAIZ" "$ALM" <<'PY'
+import json, os, re, shutil, sys, time
+sys.path.insert(0, "/opt/studio")
+import web
+raiz, alm = sys.argv[1], sys.argv[2]
+cfg = json.load(open("/opt/studio/config.json"))
+borrar = cfg.get("borrar_al_pasar_al_celular", True)
+
+def estado(e, d):
+    json.dump({"estado": e, "detalle": d, "t": time.time()}, open(os.path.join(raiz, "celular.json"), "w"), ensure_ascii=False)
+    try:
+        open("/dev/tty1", "w").write(f"[celular] {d}\n")
+    except OSError:
+        pass
+
+limpio = lambda t: re.sub(r'[\\/:*?"<>|]+', "", t).strip()[:80] or "sin titulo"
+pendientes = []
+for serie in sorted(os.listdir(os.path.join(raiz, "series"))):
+    sdir = os.path.join(raiz, "series", serie)
+    s = web._leer(os.path.join(sdir, "serie.json"))
+    if not s:
+        continue
+    for cap in sorted(d for d in os.listdir(sdir) if re.fullmatch(r"cap\d\d", d)):
+        n = int(cap[3:])
+        c = web._leer(os.path.join(sdir, cap, "capitulo.json"))
+        mp4 = os.path.join(sdir, cap, f"capitulo{n:02d}.mp4")
+        if c and c.get("estado") == "listo" and not c.get("archivado") and os.path.exists(mp4):
+            pendientes.append((serie, s["titulo"], n, c.get("titulo", ""), mp4))
+if not pendientes:
+    estado("listo", "No hay capítulos nuevos para pasar. Ya podés desconectar el celular.")
+    sys.exit(0)
+ok = 0
+for k, (serie, titulo, n, tcap, mp4) in enumerate(pendientes, 1):
+    estado("copiando", f"Copiando {k}/{len(pendientes)}: {titulo} · cap. {n}")
+    destino_dir = os.path.join(alm, "Movies", "LiteAI", limpio(titulo))
+    os.makedirs(destino_dir, exist_ok=True)
+    destino = os.path.join(destino_dir, limpio(f"Cap {n:02d} - {tcap}") + ".mp4")
+    try:
+        if os.path.exists(destino):
+            os.remove(destino)
+        shutil.copyfile(mp4, destino)
+        if os.path.getsize(destino) != os.path.getsize(mp4):
+            raise IOError("el archivo quedó incompleto")
+    except Exception as e:
+        estado("error", f"Falló la copia de {titulo} cap. {n}: {e}. No se borró nada de ese capítulo.")
+        continue
+    ok += 1
+    if borrar:
+        web.archivar(raiz, serie, n, True)
+fin = f"Listo: {ok} de {len(pendientes)} capítulos en Películas/LiteAI" + (" y borrados de la PC" if borrar else "")
+estado("listo" if ok == len(pendientes) else "error", fin + ". Ya podés desconectar el celular.")
+PY
+sync
+fusermount -u "$M" 2>/dev/null

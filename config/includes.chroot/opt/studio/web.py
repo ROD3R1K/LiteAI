@@ -75,8 +75,10 @@ def catalogo(raiz):
         o = _leer(os.path.join(raiz, "ordenes", ruta))
         if o:
             cola.append({"tipo": o["tipo"], "serie": titulos.get(o.get("carpeta"), ""), "numero": o.get("numero")})
+    cel = _leer(os.path.join(raiz, "celular.json"), {})
     return {"series": lista, "actividad": actividad, "progreso": progreso, "cola": cola,
-            "pausado": os.path.exists(os.path.join(raiz, "pausa"))}
+            "pausado": os.path.exists(os.path.join(raiz, "pausa")),
+            "celular": cel if cel and time.time() - cel.get("t", 0) < 900 else None}
 
 
 def tomas(raiz, carpeta, numero):
