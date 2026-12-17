@@ -15,7 +15,9 @@ for bp in /home/*/.bash_profile /etc/skel/.bash_profile; do
     sed -i 's|if \[ -z "\$DISPLAY" \] && \[ "\$(tty)" = "/dev/tty1" \]; then|if [ -z "$DISPLAY" ] \&\& [ -z "$LITEAI_SIN_MENU" ] \&\& [ -t 0 ] \&\& [ "$(tty)" = "/dev/tty1" ]; then|' "$bp" && \
     echo "  OK  $bp"
 done
-curl -fsSL -o /usr/local/bin/actualizar-studio "https://raw.githubusercontent.com/ROD3R1K/LiteAI/$V/actualizar-studio" && chmod +x /usr/local/bin/actualizar-studio
+# Se reemplaza a sí mismo con mv (archivo nuevo): bash sigue leyendo el viejo sin mezclar líneas
+curl -fsSL -o /usr/local/bin/.actualizar-studio.nuevo "https://raw.githubusercontent.com/ROD3R1K/LiteAI/$V/actualizar-studio" && \
+  chmod +x /usr/local/bin/.actualizar-studio.nuevo && mv /usr/local/bin/.actualizar-studio.nuevo /usr/local/bin/actualizar-studio
 echo
 echo "Listo. Si Studio está abierto: Ctrl+C y vuelve a escribir 'studio' (sigue donde quedó)."
 echo "La próxima vez alcanza con escribir: sudo actualizar-studio"
